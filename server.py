@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import asyncio
 import json
+import math
 import os
 import sys
 import time
@@ -37,9 +38,6 @@ class SearchIndex:
             'word_count': len(full_content.split())
         }
         
-        # Track words in this document for IDF calculation
-        doc_words = set()
-        
         # Index each page
         for page_info in pages:
             page_num = page_info['page']
@@ -50,13 +48,20 @@ class SearchIndex:
             for position, word in enumerate(words):
                 if len(word) > 2:  # Skip very short words
                     self.word_to_docs[word].append((doc_id, page_num, position))
-                    doc_words.add(word)
-        
-        # Update IDF scores
+    
+    def finalize_index(self):
+        """Calculate IDF scores after all documents have been added"""
         total_docs = len(self.doc_metadata)
-        for word in doc_words:
+        if total_docs == 0:
+            return
+        
+        # Calculate IDF for each word
+        for word in self.word_to_docs:
             docs_with_word = len(set(doc_id for doc_id, _, _ in self.word_to_docs[word]))
-            self.word_idf[word] = math.log(total_docs / docs_with_word) if docs_with_word > 0 else 0
+            if docs_with_word > 0:
+                self.word_idf[word] = math.log(total_docs / docs_with_word)
+            else:
+                self.word_idf[word] = 0
     
     def _tokenize(self, text: str) -> List[str]:
         """Tokenize text into words"""
@@ -131,8 +136,6 @@ class SearchIndex:
         
         return 1.0
 
-# Add math import for IDF calculation
-import math
 
 class QuantConnectPDFServer:
     def __init__(self, pdf_folder: str, markdown_folder: str = None):
@@ -415,8 +418,10 @@ class QuantConnectPDFServer:
             except Exception as e:
                 print(f"Error loading markdown file {md_file}: {e}", file=sys.stderr)
         
-        # Save search index if rebuilt
+        # Finalize search index if rebuilt (calculate IDF scores)
         if rebuild_index:
+            print("Finalizing search index (calculating IDF scores)...", file=sys.stderr)
+            self.search_index.finalize_index()
             self._save_search_index()
         
         self.is_initialized = True
@@ -579,7 +584,12 @@ class QuantConnectPDFServer:
             
             # Get best matching context
             contexts = []
+            seen_pages = set()  # Avoid duplicate contexts from same page
             for word, page, _ in idx_result['matches'][:3]:
+                if page in seen_pages:
+                    continue
+                seen_pages.add(page)
+                
                 # Find the page content
                 page_content = None
                 for page_info in doc['pages']:
@@ -588,11 +598,17 @@ class QuantConnectPDFServer:
                         break
                 
                 if page_content:
-                    context = self._get_context_around_match(page_content, query)
-                    if context:
+                    # Try to get context for the specific matching word first
+                    context = self._get_context_around_match(page_content, word)
+                    # If no context for individual word, try full query
+                    if not context or context == "...":
+                        context = self._get_context_around_match(page_content, query)
+                    
+                    if context and context != "...":
                         contexts.append({
                             'page': page,
-                            'context': context
+                            'context': context,
+                            'matching_word': word
                         })
             
             results.append({
@@ -636,12 +652,19 @@ class QuantConnectPDFServer:
         """Run the MCP server"""
         print("Starting server...", file=sys.stderr)
         
-        # Process PDFs and load markdown files in background
+        # Initialize in background but start server immediately
+        # The server will respond with "initializing" message until ready
         async def initialize():
-            await self._process_new_pdfs()
-            await self._load_markdown_files()
+            try:
+                await self._process_new_pdfs()
+                await self._load_markdown_files()
+                print("Server initialization completed", file=sys.stderr)
+            except Exception as e:
+                print(f"Server initialization failed: {e}", file=sys.stderr)
+                # Set a flag or handle the error appropriately
         
-        asyncio.create_task(initialize())
+        # Start initialization task
+        init_task = asyncio.create_task(initialize())
         
         # Run the server using stdio
         async with stdio_server() as (read_stream, write_stream):
