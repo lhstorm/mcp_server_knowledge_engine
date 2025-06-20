@@ -1,0 +1,60 @@
+{
+  "server": {
+    "name": "research-papers-server",
+    "display_name": "Research Papers Server",
+    "description": "Search and retrieve information from academic research PDF papers",
+    "version": "1.0.0"
+  },
+  "storage": {
+    "pdf_folder": "./research-papers",
+    "markdown_folder": "./research-papers/markdown",
+    "domain_keywords": [
+      "hypothesis",
+      "methodology",
+      "experiment",
+      "analysis",
+      "results",
+      "conclusion",
+      "discussion",
+      "literature",
+      "review",
+      "study",
+      "research",
+      "data",
+      "statistical",
+      "significance",
+      "correlation",
+      "regression",
+      "sample",
+      "population",
+      "variable",
+      "control",
+      "treatment",
+      "randomized",
+      "systematic",
+      "meta-analysis",
+      "peer-review"
+    ]
+  },
+  "tools": {
+    "search": {
+      "name": "search_research_papers",
+      "description": "Search through academic research papers for specific topics, methodologies, or findings"
+    },
+    "list": {
+      "name": "list_research_papers",
+      "description": "List all available research paper PDF documents"
+    },
+    "content": {
+      "name": "get_paper_content", 
+      "description": "Get the full content of a specific research paper PDF document"
+    },
+    "max_results_default": 8
+  },
+  "processing": {
+    "cache_enabled": true,
+    "parallel_processing": true,
+    "max_file_size_mb": 25,
+    "context_size": 800
+  }
+}

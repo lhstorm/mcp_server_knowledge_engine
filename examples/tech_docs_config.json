@@ -1,0 +1,60 @@
+{
+  "server": {
+    "name": "tech-docs-server",
+    "display_name": "Technical Documentation Server", 
+    "description": "Search and retrieve information from technical PDF documentation",
+    "version": "1.0.0"
+  },
+  "storage": {
+    "pdf_folder": "./tech-docs",
+    "markdown_folder": "./tech-docs/markdown",
+    "domain_keywords": [
+      "API",
+      "function",
+      "method",
+      "class",
+      "object",
+      "parameter",
+      "return",
+      "variable",
+      "algorithm",
+      "database",
+      "server",
+      "client",
+      "endpoint",
+      "authentication",
+      "authorization",
+      "configuration",
+      "installation",
+      "deployment",
+      "debugging",
+      "testing",
+      "framework",
+      "library",
+      "module",
+      "package",
+      "dependency"
+    ]
+  },
+  "tools": {
+    "search": {
+      "name": "search_tech_docs",
+      "description": "Search through technical PDF documentation for APIs, functions, or implementation details"
+    },
+    "list": {
+      "name": "list_tech_docs", 
+      "description": "List all available technical PDF documents"
+    },
+    "content": {
+      "name": "get_tech_content",
+      "description": "Get the full content of a specific technical PDF document"
+    },
+    "max_results_default": 7
+  },
+  "processing": {
+    "cache_enabled": true,
+    "parallel_processing": true,
+    "max_file_size_mb": 75,
+    "context_size": 600
+  }
+}

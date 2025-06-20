@@ -9,7 +9,7 @@ import hashlib
 import re
 import pickle
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Tuple, Optional
 from datetime import datetime
 from collections import defaultdict
 import PyPDF2
@@ -19,8 +19,10 @@ from mcp.server import Server, NotificationOptions
 from mcp.server.stdio import stdio_server
 import mcp.types as types
 
+from config import load_config_from_env_or_file, GenericPDFServerConfig
+
 # Add error output for debugging
-print("Starting QuantConnect PDF MCP Server with Enhanced Search...", file=sys.stderr)
+print("Starting Generic PDF MCP Server with Enhanced Search...", file=sys.stderr)
 
 class SearchIndex:
     """Simple inverted index for fast text search"""
@@ -137,24 +139,26 @@ class SearchIndex:
         return 1.0
 
 
-class QuantConnectPDFServer:
-    def __init__(self, pdf_folder: str, markdown_folder: str = None):
-        self.pdf_folder = Path(pdf_folder)
-        self.markdown_folder = Path(markdown_folder) if markdown_folder else self.pdf_folder / "markdown"
+class GenericPDFServer:
+    def __init__(self, config: GenericPDFServerConfig):
+        self.config = config
+        self.pdf_folder = Path(config.storage.pdf_folder)
+        self.markdown_folder = Path(config.storage.markdown_folder)
         self.cache_file = self.markdown_folder / ".pdf_cache.json"
         self.index_file = self.markdown_folder / ".search_index.pkl"
         self.documents = {}
         self.search_index = SearchIndex()
-        self.server = Server("quantconnect-pdf-server")
+        self.server = Server(config.server.name)
         self.is_initialized = False
         
         # Create markdown folder if it doesn't exist
-        self.markdown_folder.mkdir(exist_ok=True)
+        self.markdown_folder.mkdir(parents=True, exist_ok=True)
         
         # Setup handlers first
         self._setup_handlers()
         
-        print(f"Server initialized with PDF folder: {self.pdf_folder}", file=sys.stderr)
+        print(f"Server '{config.server.display_name}' initialized", file=sys.stderr)
+        print(f"PDF folder: {self.pdf_folder}", file=sys.stderr)
         print(f"Markdown cache folder: {self.markdown_folder}", file=sys.stderr)
     
     def _get_file_hash(self, file_path: Path) -> str:
@@ -230,9 +234,12 @@ class QuantConnectPDFServer:
             elif in_code_block:
                 sections['code_blocks'].append(line)
             
-            # Extract QuantConnect-specific terms
-            qc_terms = re.findall(r'\b(?:Algorithm|Portfolio|Securities|OnData|Initialize|Schedule|Symbol|Resolution|Market|Order|Indicator)\b', line)
-            sections['important_terms'].extend(qc_terms)
+            # Extract domain-specific terms from configuration
+            if self.config.storage.domain_keywords:
+                # Create pattern from configured keywords
+                pattern = r'\b(?:' + '|'.join(re.escape(keyword) for keyword in self.config.storage.domain_keywords) + r')\b'
+                domain_terms = re.findall(pattern, line, re.IGNORECASE)
+                sections['important_terms'].extend(domain_terms)
         
         return sections
     
@@ -429,6 +436,10 @@ class QuantConnectPDFServer:
     
     def _get_context_around_match(self, content: str, query: str, context_size: int = 500) -> str:
         """Extract context around a match with highlighting"""
+        # Use configured context size if available
+        if hasattr(self, 'config') and self.config:
+            context_size = self.config.processing.context_size
+        
         query_lower = query.lower()
         content_lower = content.lower()
         
@@ -466,35 +477,35 @@ class QuantConnectPDFServer:
             """List available tools"""
             return [
                 types.Tool(
-                    name="search_quantconnect_docs",
-                    description="Search through QuantConnect PDF documentation for specific topics or keywords",
+                    name=self.config.tools.search.name,
+                    description=self.config.tools.search.description,
                     inputSchema={
                         "type": "object",
                         "properties": {
                             "query": {
                                 "type": "string",
-                                "description": "The search query or topic to look for in QuantConnect documentation"
+                                "description": f"The search query or topic to look for in {self.config.server.display_name} documentation"
                             },
                             "max_results": {
                                 "type": "integer",
-                                "description": "Maximum number of results to return (default: 5)",
-                                "default": 5
+                                "description": f"Maximum number of results to return (default: {self.config.tools.max_results_default})",
+                                "default": self.config.tools.max_results_default
                             }
                         },
                         "required": ["query"]
                     }
                 ),
                 types.Tool(
-                    name="list_quantconnect_docs",
-                    description="List all available QuantConnect PDF documents",
+                    name=self.config.tools.list.name,
+                    description=self.config.tools.list.description,
                     inputSchema={
                         "type": "object",
                         "properties": {}
                     }
                 ),
                 types.Tool(
-                    name="get_document_content",
-                    description="Get the full content of a specific QuantConnect PDF document",
+                    name=self.config.tools.content.name,
+                    description=self.config.tools.content.description,
                     inputSchema={
                         "type": "object",
                         "properties": {
@@ -527,11 +538,11 @@ class QuantConnectPDFServer:
                     text="Server is still initializing. Please try again in a moment."
                 )]
             
-            if name == "search_quantconnect_docs":
+            if name == self.config.tools.search.name:
                 start_time = time.time()
                 results = self._search_documents_enhanced(
                     arguments["query"],
-                    arguments.get("max_results", 5)
+                    arguments.get("max_results", self.config.tools.max_results_default)
                 )
                 search_time = time.time() - start_time
                 print(f"Search completed in {search_time:.3f}s", file=sys.stderr)
@@ -541,7 +552,7 @@ class QuantConnectPDFServer:
                     text=json.dumps(results, indent=2)
                 )]
             
-            elif name == "list_quantconnect_docs":
+            elif name == self.config.tools.list.name:
                 doc_list = [
                     {
                         "filename": doc["title"],
@@ -555,7 +566,7 @@ class QuantConnectPDFServer:
                     text=json.dumps(doc_list, indent=2)
                 )]
             
-            elif name == "get_document_content":
+            elif name == self.config.tools.content.name:
                 content = self._get_document_content(
                     arguments["filename"],
                     arguments.get("page_number")
@@ -674,8 +685,8 @@ class QuantConnectPDFServer:
                 read_stream,
                 write_stream,
                 InitializationOptions(
-                    server_name="quantconnect-pdf-server",
-                    server_version="0.3.0",
+                    server_name=self.config.server.name,
+                    server_version=self.config.server.version,
                     capabilities=self.server.get_capabilities(
                         notification_options=NotificationOptions(),
                         experimental_capabilities={},
@@ -684,19 +695,37 @@ class QuantConnectPDFServer:
             )
 
 async def main():
-    # Get configuration from environment
-    pdf_folder = os.environ.get("QUANTCONNECT_PDF_FOLDER", "./quantconnect-docs")
-    markdown_folder = os.environ.get("QUANTCONNECT_MARKDOWN_FOLDER", None)
-    
-    print(f"PDF folder: {pdf_folder}", file=sys.stderr)
-    if markdown_folder:
-        print(f"Markdown folder: {markdown_folder}", file=sys.stderr)
-    
-    # Create server instance
-    server = QuantConnectPDFServer(pdf_folder, markdown_folder)
-    
-    # Run the server
-    await server.run()
+    try:
+        # Load configuration from file or environment
+        config = load_config_from_env_or_file()
+        
+        print(f"Loaded configuration for: {config.server.display_name}", file=sys.stderr)
+        print(f"Server name: {config.server.name}", file=sys.stderr)
+        print(f"Version: {config.server.version}", file=sys.stderr)
+        print(f"PDF folder: {config.storage.pdf_folder}", file=sys.stderr)
+        print(f"Markdown folder: {config.storage.markdown_folder}", file=sys.stderr)
+        
+        # Validate configuration paths
+        from config import ConfigManager
+        config_manager = ConfigManager()
+        config_manager.config = config
+        
+        path_errors = config_manager.validate_paths()
+        if path_errors:
+            print("Configuration path errors:", file=sys.stderr)
+            for error in path_errors:
+                print(f"  - {error}", file=sys.stderr)
+            sys.exit(1)
+        
+        # Create server instance
+        server = GenericPDFServer(config)
+        
+        # Run the server
+        await server.run()
+        
+    except Exception as e:
+        print(f"Server startup error: {e}", file=sys.stderr)
+        sys.exit(1)
 
 if __name__ == "__main__":
     # Run the async main function

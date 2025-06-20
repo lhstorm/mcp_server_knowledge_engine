@@ -1,0 +1,60 @@
+{
+  "server": {
+    "name": "medical-docs-server",
+    "display_name": "Medical Documentation Server",
+    "description": "Search and retrieve information from medical PDF documentation",
+    "version": "1.0.0"
+  },
+  "storage": {
+    "pdf_folder": "./medical-docs",
+    "markdown_folder": "./medical-docs/markdown", 
+    "domain_keywords": [
+      "diagnosis",
+      "treatment",
+      "patient",
+      "symptom",
+      "medication",
+      "dosage",
+      "therapy",
+      "procedure",
+      "clinical",
+      "protocol",
+      "guidelines",
+      "pathology",
+      "anatomy",
+      "physiology",
+      "disease",
+      "condition",
+      "syndrome",
+      "pharmaceutical",
+      "adverse",
+      "contraindication",
+      "indication",
+      "prognosis",
+      "epidemiology",
+      "evidence-based",
+      "randomized-controlled"
+    ]
+  },
+  "tools": {
+    "search": {
+      "name": "search_medical_docs",
+      "description": "Search through medical PDF documentation for diagnoses, treatments, or clinical information"
+    },
+    "list": {
+      "name": "list_medical_docs",
+      "description": "List all available medical PDF documents"
+    },
+    "content": {
+      "name": "get_medical_content",
+      "description": "Get the full content of a specific medical PDF document"
+    },
+    "max_results_default": 6
+  },
+  "processing": {
+    "cache_enabled": true,
+    "parallel_processing": true,
+    "max_file_size_mb": 40,
+    "context_size": 700
+  }
+}

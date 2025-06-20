@@ -1,0 +1,55 @@
+{
+  "server": {
+    "name": "legal-docs-server",
+    "display_name": "Legal Documents Server",
+    "description": "Search and retrieve information from legal PDF documentation",
+    "version": "1.0.0"
+  },
+  "storage": {
+    "pdf_folder": "./legal-docs",
+    "markdown_folder": "./legal-docs/markdown",
+    "domain_keywords": [
+      "contract",
+      "agreement",
+      "liability",
+      "jurisdiction",
+      "plaintiff",
+      "defendant",
+      "statute",
+      "regulation",
+      "precedent",
+      "litigation",
+      "compliance",
+      "clause",
+      "provision",
+      "warranty",
+      "indemnity",
+      "arbitration",
+      "mediation",
+      "damages",
+      "breach",
+      "remedy"
+    ]
+  },
+  "tools": {
+    "search": {
+      "name": "search_legal_docs",
+      "description": "Search through legal PDF documentation for specific topics, cases, or legal concepts"
+    },
+    "list": {
+      "name": "list_legal_docs",
+      "description": "List all available legal PDF documents"
+    },
+    "content": {
+      "name": "get_legal_content",
+      "description": "Get the full content of a specific legal PDF document"
+    },
+    "max_results_default": 5
+  },
+  "processing": {
+    "cache_enabled": true,
+    "parallel_processing": true,
+    "max_file_size_mb": 100,
+    "context_size": 750
+  }
+}

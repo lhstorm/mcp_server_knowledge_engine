@@ -1,233 +1,375 @@
-# QuantConnect PDF MCP Server
+# Generic PDF MCP Server
 
-An advanced Model Context Protocol (MCP) server that provides intelligent search and retrieval capabilities for QuantConnect PDF documentation. This server converts PDFs to searchable markdown format and provides fast, context-aware search using TF-IDF scoring and proximity matching.
+A flexible Model Context Protocol (MCP) server that provides intelligent search and retrieval capabilities for any collection of PDF documents. This server converts PDFs to searchable markdown format and provides fast, context-aware search using TF-IDF scoring and proximity matching.
 
-## Features
+## 🚀 Features
 
-- **Intelligent PDF Processing**: Automatically converts PDFs to structured markdown with proper formatting
-- **Fast Search Index**: Uses inverted index with TF-IDF scoring for relevant results
-- **Context-Aware Results**: Returns relevant excerpts with highlighted matches
-- **Caching System**: Avoids reprocessing unchanged PDFs for better performance
-- **Proximity Matching**: Boosts results where query terms appear close together
-- **Three MCP Tools**: Search, list documents, and retrieve full content
+- **📄 Universal PDF Processing**: Works with any PDF document collection
+- **🔍 Intelligent Search**: TF-IDF scoring with proximity matching for relevant results
+- **⚙️ Fully Configurable**: JSON-based configuration for complete customization
+- **🎯 Domain-Specific**: Configure keywords for your specific domain
+- **⚡ Fast Performance**: Cached processing and search indexing
+- **🛠️ Easy Management**: Built-in tools for adding PDFs and generating configs
+- **🔗 MCP Integration**: Ready-to-use with Claude Desktop
 
-## Project Structure
-```
-QuantConnectServer/
-├── server.py           # Main MCP server with enhanced search
-├── convert_pdfs.py     # Standalone PDF conversion utility
-├── requirements.txt    # Python dependencies
-├── README.md          # This documentation
-├── env/               # Python virtual environment
-└── quantconnect-docs/ # PDF documents and converted markdown
-    ├── Quantconnect-Local-Platform-Python-2.pdf
-    ├── Quantconnect-Writing-Algorithms-Python-2.pdf
-    └── markdown/      # Auto-generated markdown files
-        ├── .pdf_cache.json      # Processing cache
-        ├── .search_index.pkl    # Search index cache
-        └── *.md files           # Converted documents
-```
+## 📋 Quick Start
 
-## Installation
+### 1. Installation
 
-### Prerequisites
-- Python 3.8 or higher
-- pip package manager
-
-### Step 1: Install Dependencies
-
-Install required packages:
 ```bash
+# Clone or download the project
+git clone <repository-url>
+cd generic-pdf-server
+
+# Install dependencies
 pip install -r requirements.txt
 ```
 
-The `requirements.txt` includes:
-- `mcp` - Model Context Protocol library
-- `PyPDF2` - PDF text extraction
-- `asyncio` - Asynchronous processing
+### 2. Create Your Server
 
-### Step 2: Prepare Your Environment
-
-Create a virtual environment (recommended):
 ```bash
-python -m venv env
-source env/bin/activate  # On Windows: env\Scripts\activate
-pip install -r requirements.txt
+# Interactive setup
+python manage_server.py create-config
+
+# This will ask you for:
+# - Server name (e.g., 'legal-docs-server')
+# - Display name (e.g., 'Legal Documents Server')
+# - PDF folder location
+# - Domain-specific keywords
 ```
 
-## Configuration
+### 3. Add PDF Documents
 
-### Claude Desktop Setup
+```bash
+# Add individual PDFs
+python manage_server.py add-pdf /path/to/document.pdf
+python manage_server.py add-pdf /path/to/another-doc.pdf
 
-Find your Claude Desktop configuration file:
-- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
-- **Linux**: `~/.config/claude/claude_desktop_config.json`
+# Or copy PDFs directly to your configured folder
+```
 
-Add this configuration (adjust paths to match your system):
+### 4. Process Documents
+
+```bash
+# Convert PDFs to searchable format
+python manage_server.py process-pdfs
+```
+
+### 5. Generate MCP Configuration
+
+```bash
+# Generate configuration for Claude Desktop
+python generate_mcp_config.py --merge
+
+# Or get the config to copy manually
+python generate_mcp_config.py
+```
+
+### 6. Start Using with Claude
+
+Restart Claude Desktop and start asking questions about your documents!
+
+## 📁 Project Structure
+
+```
+generic-pdf-server/
+├── server.py              # Main MCP server (generic)
+├── config.py              # Configuration management
+├── manage_server.py       # Server management utility
+├── generate_mcp_config.py # MCP config generator
+├── convert_pdfs.py        # PDF conversion utility
+├── server_config.json     # Your server configuration
+├── requirements.txt       # Python dependencies
+└── docs/                  # Your PDF documents (configurable)
+    ├── document1.pdf
+    ├── document2.pdf
+    └── markdown/          # Auto-generated markdown files
+        ├── .pdf_cache.json
+        ├── .search_index.pkl
+        └── *.md files
+```
+
+## ⚙️ Configuration
+
+The server is configured via `server_config.json`:
 
 ```json
 {
-  "mcpServers": {
-    "quantconnect-pdf-server": {
-      "command": "/path/to/your/project/env/bin/python3",
-      "args": ["/path/to/your/project/server.py"],
-      "env": {
-        "QUANTCONNECT_PDF_FOLDER": "/path/to/your/project/quantconnect-docs",
-        "QUANTCONNECT_MARKDOWN_FOLDER": "/path/to/your/project/quantconnect-docs/markdown"
-      }
-    }
+  "server": {
+    "name": "my-docs-server",
+    "display_name": "My Documents Server", 
+    "description": "Search through my PDF collection",
+    "version": "1.0.0"
+  },
+  "storage": {
+    "pdf_folder": "./docs",
+    "markdown_folder": "./docs/markdown",
+    "domain_keywords": ["keyword1", "keyword2", "domain-term"]
+  },
+  "tools": {
+    "search": {
+      "name": "search_docs",
+      "description": "Search through PDF documentation"
+    },
+    "list": {
+      "name": "list_docs", 
+      "description": "List all available documents"
+    },
+    "content": {
+      "name": "get_document_content",
+      "description": "Get full content from documents"
+    },
+    "max_results_default": 5
+  },
+  "processing": {
+    "cache_enabled": true,
+    "parallel_processing": true,
+    "max_file_size_mb": 50,
+    "context_size": 500
   }
 }
 ```
 
-### Environment Variables
+## 🛠️ Management Commands
 
-- `QUANTCONNECT_PDF_FOLDER`: Directory containing your PDF files (required)
-- `QUANTCONNECT_MARKDOWN_FOLDER`: Directory for converted markdown files (optional, defaults to `PDF_FOLDER/markdown`)
+### Server Management
+```bash
+# Create new configuration
+python manage_server.py create-config
 
-## Usage
+# Test configuration
+python manage_server.py test
 
-### Starting the Server
+# Generate MCP config
+python manage_server.py generate-mcp-config
+```
 
-1. **Standalone testing**:
-   ```bash
-   export QUANTCONNECT_PDF_FOLDER="/path/to/your/pdfs"
-   python server.py
-   ```
+### PDF Management
+```bash
+# List all PDFs
+python manage_server.py list-pdfs
 
-2. **With Claude Desktop**: Restart Claude Desktop after configuration to load the MCP server
+# Add PDF
+python manage_server.py add-pdf document.pdf
 
-3. **Manual PDF conversion** (optional):
-   ```bash
-   python convert_pdfs.py [pdf_folder] [markdown_folder]
-   ```
+# Remove PDF  
+python manage_server.py remove-pdf document.pdf
 
-### Testing the Integration
+# Process all PDFs
+python manage_server.py process-pdfs
+```
 
-Test in Claude by asking:
-- "Can you list the available QuantConnect documents?"
-- "Search for information about backtesting in the QuantConnect docs"
-- "What does the QuantConnect documentation say about indicators?"
-- "Show me page 5 of the Local Platform documentation"
+### MCP Configuration
+```bash
+# Print MCP config
+python generate_mcp_config.py
 
-## Available MCP Tools
+# Automatically merge with Claude Desktop config
+python generate_mcp_config.py --merge
 
-The server provides three powerful tools accessible through Claude:
+# Save to file
+python generate_mcp_config.py --output my_mcp_config.json
+```
 
-### 1. `search_quantconnect_docs`
-**Purpose**: Intelligent search through all QuantConnect documentation
-**Parameters**:
-- `query` (required): Search terms or topic to find
-- `max_results` (optional): Number of results to return (default: 5)
+## 💡 Usage Examples
 
-**Features**:
-- TF-IDF scoring for relevance ranking
-- Proximity matching for multi-word queries
-- Context extraction with highlighted matches
-- Returns document excerpts with page numbers
+### Legal Documents Server
+```json
+{
+  "server": {
+    "name": "legal-docs-server",
+    "display_name": "Legal Documents Server"
+  },
+  "storage": {
+    "domain_keywords": ["contract", "liability", "jurisdiction", "plaintiff", "defendant"]
+  }
+}
+```
 
-### 2. `list_quantconnect_docs`
-**Purpose**: List all available PDF documents in the collection
-**Parameters**: None
+### Technical Documentation Server
+```json
+{
+  "server": {
+    "name": "tech-docs-server", 
+    "display_name": "Technical Documentation Server"
+  },
+  "storage": {
+    "domain_keywords": ["API", "function", "class", "method", "parameter", "return"]
+  }
+}
+```
 
-**Returns**: Complete catalog of processed documents with metadata
+### Research Papers Server
+```json
+{
+  "server": {
+    "name": "research-server",
+    "display_name": "Research Papers Server"
+  },
+  "storage": {
+    "domain_keywords": ["hypothesis", "methodology", "results", "conclusion", "analysis"]
+  }
+}
+```
 
-### 3. `get_document_content`
-**Purpose**: Retrieve full content from specific documents
-**Parameters**:
-- `filename` (required): Document name (with or without .md extension)
-- `page_number` (optional): Specific page to retrieve
+## 🔧 Available MCP Tools
 
-**Use cases**: Reading complete sections, accessing specific pages, extracting code examples
+Each server provides three configurable tools:
 
-## Technical Architecture
+1. **Search Tool** (default: `search_docs`)
+   - Intelligent search through all documents
+   - TF-IDF scoring with proximity matching
+   - Returns relevant excerpts with context
 
-### Search Engine
-- **Inverted Index**: Maps words to document locations for fast lookup
-- **TF-IDF Scoring**: Balances term frequency with document rarity
-- **Proximity Boosting**: Enhances results where query terms appear together
-- **Context Extraction**: Provides relevant snippets around matches
+2. **List Tool** (default: `list_docs`)  
+   - Lists all available documents
+   - Shows document metadata and page counts
 
-### Caching System
-- **PDF Processing Cache**: Avoids reprocessing unchanged files using MD5 hashes
-- **Search Index Cache**: Persists search index for faster startup
-- **Incremental Updates**: Only processes new or modified PDFs
+3. **Content Tool** (default: `get_document_content`)
+   - Retrieves full document content
+   - Can fetch specific pages
+   - Includes complete markdown formatting
 
-### Performance Features
-- **Asynchronous Processing**: Non-blocking PDF conversion and indexing
-- **Background Initialization**: Server starts immediately while processing continues
-- **Efficient Storage**: Markdown conversion reduces memory usage vs. raw PDF text
+## 🎯 Domain Customization
 
-## Troubleshooting
+The server adapts to your domain through:
+
+- **Domain Keywords**: Configure terms important to your field
+- **Tool Names**: Customize tool names (e.g., `search_legal_docs`)  
+- **Descriptions**: Tailor descriptions for your use case
+- **Context Size**: Adjust how much context to return in search results
+
+## 🔍 Search Features
+
+- **TF-IDF Scoring**: Ranks results by relevance
+- **Proximity Matching**: Boosts results where query terms appear together  
+- **Context Extraction**: Returns relevant snippets around matches
+- **Multi-word Queries**: Handles complex search queries effectively
+- **Domain Awareness**: Recognizes configured domain keywords
+
+## 📊 Performance Features
+
+- **Incremental Processing**: Only processes new/changed PDFs
+- **Search Index Caching**: Fast startup after initial processing
+- **Background Processing**: Server starts immediately while indexing continues
+- **Memory Efficient**: Markdown conversion reduces memory usage
+
+## 🐛 Troubleshooting
 
 ### Common Issues
 
-1. **Server not connecting**
-   - Verify absolute paths in Claude Desktop configuration
-   - Check Python virtual environment activation
-   - Ensure `server.py` has execute permissions
+**Server not connecting:**
+- Check Python path in MCP configuration
+- Verify `server.py` has execute permissions
+- Ensure configuration file exists and is valid
 
-2. **PDFs not loading**
-   - Confirm `QUANTCONNECT_PDF_FOLDER` path exists
-   - Check PDF file permissions and readability
-   - Look for error messages in server output
+**PDFs not processing:**
+- Confirm PDF folder path exists
+- Check file permissions
+- Verify PDFs are not corrupted
 
-3. **Search returning no results**
-   - Wait for initial PDF processing to complete
-   - Check if markdown files were created successfully
-   - Try broader search terms
-
-4. **Performance issues**
-   - Ensure adequate disk space for markdown files
-   - Check if antivirus is scanning the project folder
-   - Consider moving cache files to faster storage
+**Search returns no results:**
+- Wait for initial processing to complete
+- Check if markdown files were created
+- Try broader search terms
 
 ### Debug Mode
-Run the server with debug output:
 ```bash
-export QUANTCONNECT_PDF_FOLDER="/path/to/pdfs"
+# Run server with debug output
+export PDF_FOLDER="/path/to/pdfs"
 python server.py 2>&1 | tee server.log
 ```
 
-## Advanced Usage
-
-### Bulk PDF Processing
-Process all PDFs without starting the server:
+### Validation
 ```bash
-python convert_pdfs.py ./quantconnect-docs ./quantconnect-docs/markdown
+# Test your configuration
+python manage_server.py test
+
+# Check configuration syntax
+python -c "from config import load_config_from_env_or_file; print('Config OK')"
 ```
 
-### Custom Search Queries
-The search supports various query types:
-- **Single terms**: `backtesting`
-- **Multi-word queries**: `custom indicator development`
-- **Technical terms**: `OnData event handler`
-- **Code concepts**: `Algorithm.Initialize method`
+## 🚀 Advanced Usage
 
-### Integration Examples
+### Multiple Servers
+You can run multiple specialized servers:
 
-Ask Claude sophisticated questions like:
-```
-"Using the QuantConnect docs, show me step-by-step how to create a custom indicator with examples"
+```bash
+# Legal documents server
+python manage_server.py --config legal_config.json create-config
 
-"What are all the different order types available and when should I use each one?"
+# Technical docs server  
+python manage_server.py --config tech_config.json create-config
 
-"Find code examples of universe selection and explain the different approaches"
-
-"Compare the local platform setup process with cloud deployment according to the documentation"
+# Research papers server
+python manage_server.py --config research_config.json create-config
 ```
 
-## Contributing
+### Batch Processing
+```bash
+# Process multiple PDF folders
+for folder in docs legal_docs tech_docs; do
+    python convert_pdfs.py "$folder" "$folder/markdown"
+done
+```
+
+### Custom Keywords
+Configure domain-specific keywords for better search relevance:
+
+```json
+{
+  "storage": {
+    "domain_keywords": [
+      "algorithm", "data structure", "complexity",
+      "optimization", "performance", "scalability"
+    ]
+  }
+}
+```
+
+## 🔄 Migration from QuantConnect Server
+
+If you're migrating from the original QuantConnect server:
+
+1. **Backup your data**:
+   ```bash
+   cp -r quantconnect-docs quantconnect-docs-backup
+   ```
+
+2. **Create new configuration**:
+   ```bash
+   python manage_server.py create-config
+   # Use your existing folder paths when prompted
+   ```
+
+3. **Update your MCP config**:
+   ```bash
+   python generate_mcp_config.py --merge
+   ```
+
+4. **Test the migration**:
+   ```bash
+   python manage_server.py test
+   ```
+
+## 📝 Version History
+
+- **v2.0.0**: Complete refactor to generic, configurable server
+- **v1.0.0**: QuantConnect-specific implementation (legacy)
+
+## 🤝 Contributing
 
 To extend the server:
-1. **Add new document formats**: Extend the conversion system in `server.py:236`
-2. **Improve search**: Enhance the `SearchIndex` class for semantic search
+
+1. **Add new document formats**: Extend conversion in `server.py`
+2. **Improve search**: Enhance the `SearchIndex` class  
 3. **Add specialized tools**: Create domain-specific search functions
 4. **Performance optimization**: Implement parallel processing or database storage
 
-## Version History
+## 📄 License
 
-- **v0.3.0**: Enhanced search with TF-IDF scoring and proximity matching
-- **v0.2.0**: Added caching system and background processing
-- **v0.1.0**: Basic PDF to markdown conversion and simple search
+This project is open source. See the license file for details.
+
+---
+
+**Ready to get started?** Run `python manage_server.py create-config` to create your first PDF server! 🎉
