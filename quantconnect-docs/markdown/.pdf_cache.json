@@ -10,5 +10,29 @@
     "markdown_file": "Quantconnect-Local-Platform-Python-2.md",
     "processed_date": "2025-06-20T10:52:59.629134",
     "size": 1704898
+  },
+  "Quantconnect-Research-Environment-Python-2.pdf": {
+    "hash": "84085802c3165df0bd2dd2d84aa4c30a",
+    "markdown_file": "Quantconnect-Research-Environment-Python-2.md",
+    "processed_date": "2025-06-20T11:49:27.660774",
+    "size": 9420067
+  },
+  "Quantconnect-Cloud-Platform-Python-2.pdf": {
+    "hash": "e7bf2602a4575496dfa621779a23053e",
+    "markdown_file": "Quantconnect-Cloud-Platform-Python-2.md",
+    "processed_date": "2025-06-20T11:49:35.813444",
+    "size": 7443831
+  },
+  "Quantconnect-Lean-Cli-Python-2.pdf": {
+    "hash": "ab11e205c26d60095185e73094fcaaee",
+    "markdown_file": "Quantconnect-Lean-Cli-Python-2.md",
+    "processed_date": "2025-06-20T11:49:41.821367",
+    "size": 3682387
+  },
+  "Quantconnect-Lean-Engine-Python-2.pdf": {
+    "hash": "b827d9f169e4674e54511e896d7c2483",
+    "markdown_file": "Quantconnect-Lean-Engine-Python-2.md",
+    "processed_date": "2025-06-20T11:49:42.611413",
+    "size": 507021
   }
 }
