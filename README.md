@@ -18,7 +18,7 @@ A flexible Model Context Protocol (MCP) server that provides intelligent search 
 
 ```bash
 # Clone or download the project
-git clone <repository-url>
+git clone <https://github.com/lhstorm/mcp_server_knowledge_engine.git>
 cd generic-pdf-server
 
 # Install dependencies
