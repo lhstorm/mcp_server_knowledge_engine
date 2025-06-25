@@ -27,8 +27,8 @@ def generate_mcp_config(config_path: Optional[str] = None) -> str:
         # Generate environment variable names based on server name
         server_name_upper = config.server.name.upper().replace('-', '_')
         env_vars = {
-            f"{server_name_upper}_PDF_FOLDER": str(pdf_folder),
-            f"{server_name_upper}_MARKDOWN_FOLDER": str(markdown_folder)
+            f"PDF_FOLDER": str(pdf_folder),
+            f"MARKDOWN_FOLDER": str(markdown_folder)
         }
         
         # Create MCP server configuration
