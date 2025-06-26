@@ -1,25 +1,36 @@
-# Generic PDF MCP Server
+# MCP Server Knowledge Engine
 
-A flexible Model Context Protocol (MCP) server that provides intelligent search and retrieval capabilities for any collection of PDF documents. This server converts PDFs to searchable markdown format and provides fast, context-aware search using TF-IDF scoring and proximity matching.
+A powerful Model Context Protocol (MCP) server that transforms any PDF document collection into an intelligent, searchable knowledge base accessible through Claude Desktop. This server features advanced search capabilities using TF-IDF scoring, proximity matching, and domain-specific optimization.
 
-## 🚀 Features
+## 🌟 Key Features
 
-- **📄 Universal PDF Processing**: Works with any PDF document collection
-- **🔍 Intelligent Search**: TF-IDF scoring with proximity matching for relevant results
-- **⚙️ Fully Configurable**: JSON-based configuration for complete customization
-- **🎯 Domain-Specific**: Configure keywords for your specific domain
-- **⚡ Fast Performance**: Cached processing and search indexing
-- **🛠️ Easy Management**: Built-in tools for adding PDFs and generating configs
-- **🔗 MCP Integration**: Ready-to-use with Claude Desktop
+- **🔍 Advanced Search Engine**: TF-IDF-based inverted index with proximity matching for highly relevant results
+- **📄 Universal PDF Support**: Process any PDF collection - technical docs, legal papers, research, and more
+- **⚡ High Performance**: Cached search index, incremental processing, and background initialization
+- **🎯 Domain Optimization**: Configure domain-specific keywords for enhanced search accuracy
+- **⚙️ Fully Configurable**: JSON-based configuration with environment variable support
+- **🛠️ Comprehensive CLI**: Complete server management through intuitive commands
+- **🔗 Seamless MCP Integration**: Ready-to-use with Claude Desktop, VS Code, and other MCP clients
+- **📊 Smart Caching**: MD5 hash-based change detection for efficient updates
 
 ## 📋 Quick Start
+
+### Prerequisites
+
+- Python 3.8 or higher
+- pip (Python package manager)
+- Claude Desktop app (for MCP integration)
 
 ### 1. Installation
 
 ```bash
-# Clone or download the project
-git clone <https://github.com/lhstorm/mcp_server_knowledge_engine.git>
-cd generic-pdf-server
+# Clone the repository
+git clone https://github.com/lhstorm/mcp_server_knowledge_engine.git
+cd mcp_server_knowledge_engine
+
+# Create virtual environment (recommended)
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 
 # Install dependencies
 pip install -r requirements.txt
@@ -67,26 +78,48 @@ python generate_mcp_config.py
 
 ### 6. Start Using with Claude
 
-Restart Claude Desktop and start asking questions about your documents!
+Restart Claude Desktop and your server will appear in the MCP tools menu!
+
+## 💬 Using with Claude Desktop
+
+Once configured, you can interact with your PDFs naturally:
+
+**Example prompts:**
+- "Search for information about [topic] in the documentation"
+- "What does the documentation say about [specific feature]?"
+- "Find all references to [keyword] across all PDFs"
+- "Show me the content of [document name]"
+- "List all available documents"
+
+**Advanced usage:**
+- "Search for [term1] near [term2]" - Leverages proximity matching
+- "Get page 15 of [document]" - Retrieves specific pages
+- "Find the top 10 results for [query]" - Adjusts result count
 
 ## 📁 Project Structure
 
 ```
-generic-pdf-server/
-├── server.py              # Main MCP server (generic)
-├── config.py              # Configuration management
-├── manage_server.py       # Server management utility
-├── generate_mcp_config.py # MCP config generator
-├── convert_pdfs.py        # PDF conversion utility
-├── server_config.json     # Your server configuration
+mcp_server_knowledge_engine/
+├── server.py              # Main MCP server with search engine
+├── config.py              # Configuration management & validation
+├── manage_server.py       # CLI for server management
+├── generate_mcp_config.py # MCP configuration generator
+├── convert_pdfs.py        # Standalone PDF conversion utility
+├── server_config.json     # Active server configuration
 ├── requirements.txt       # Python dependencies
-└── docs/                  # Your PDF documents (configurable)
+├── examples/              # Example configurations
+│   ├── legal_docs_config.json
+│   ├── medical_docs_config.json
+│   ├── research_papers_config.json
+│   └── tech_docs_config.json
+└── your-pdfs/             # Your PDF folder (configurable)
     ├── document1.pdf
     ├── document2.pdf
-    └── markdown/          # Auto-generated markdown files
-        ├── .pdf_cache.json
-        ├── .search_index.pkl
-        └── *.md files
+    └── markdown/          # Auto-generated cache
+        ├── .pdf_cache.json      # Processing metadata
+        ├── .search_index.pkl    # Cached search index
+        ├── document1.md         # Converted documents
+        └── document2.md
 ```
 
 ## ⚙️ Configuration
@@ -235,58 +268,88 @@ Each server provides three configurable tools:
 The server adapts to your domain through:
 
 - **Domain Keywords**: Configure terms important to your field
-- **Tool Names**: Customize tool names (e.g., `search_legal_docs`)  
+- **Tool Names**: Customize tool names (e.g., `search_legal_docs`)
 - **Descriptions**: Tailor descriptions for your use case
 - **Context Size**: Adjust how much context to return in search results
 
-## 🔍 Search Features
+## 🔍 How the Search Engine Works
 
-- **TF-IDF Scoring**: Ranks results by relevance
-- **Proximity Matching**: Boosts results where query terms appear together  
-- **Context Extraction**: Returns relevant snippets around matches
-- **Multi-word Queries**: Handles complex search queries effectively
-- **Domain Awareness**: Recognizes configured domain keywords
+### Inverted Index Architecture
+The server uses an advanced inverted index for lightning-fast searches:
 
-## 📊 Performance Features
+1. **Document Processing**: PDFs are converted to markdown and tokenized
+2. **Index Building**: Words are mapped to their locations (document, page, position)
+3. **TF-IDF Scoring**: 
+   - **TF (Term Frequency)**: How often a word appears in a document
+   - **IDF (Inverse Document Frequency)**: How rare a word is across all documents
+   - Combined score ensures relevant, unique results rank higher
 
-- **Incremental Processing**: Only processes new/changed PDFs
-- **Search Index Caching**: Fast startup after initial processing
-- **Background Processing**: Server starts immediately while indexing continues
-- **Memory Efficient**: Markdown conversion reduces memory usage
+### Search Features
+- **Proximity Boosting**: Multi-word queries score higher when terms appear close together
+- **Context Extraction**: Returns relevant snippets with search terms highlighted
+- **Domain Keyword Recognition**: Configured keywords get special treatment
+- **Page-Level Precision**: Results include specific page numbers
+- **Smart Caching**: Search index persists between server restarts
+
+## 📊 Performance Optimizations
+
+- **Incremental Processing**: MD5 hash-based change detection - only new/modified PDFs are processed
+- **Persistent Search Index**: Pickled index loads instantly on server restart
+- **Background Initialization**: Server accepts connections while building index
+- **Memory Efficiency**: Streaming PDF processing and markdown storage
+- **Configurable Limits**: Control file size limits and processing parameters
 
 ## 🐛 Troubleshooting
 
-### Common Issues
+### Common Issues & Solutions
 
-**Server not connecting:**
-- Check Python path in MCP configuration
-- Verify `server.py` has execute permissions
-- Ensure configuration file exists and is valid
+**Server not appearing in Claude Desktop:**
+- Ensure MCP configuration was merged: `python generate_mcp_config.py --merge`
+- Check Python path: `which python` or `where python` (Windows)
+- Verify server_config.json exists and is valid JSON
+- Restart Claude Desktop after configuration changes
 
 **PDFs not processing:**
-- Confirm PDF folder path exists
-- Check file permissions
-- Verify PDFs are not corrupted
+- Check folder permissions: `ls -la /path/to/pdf/folder`
+- Verify PDF files aren't corrupted: `file document.pdf`
+- Look for errors in stderr: `python server.py 2>error.log`
+- Ensure sufficient disk space for markdown cache
 
-**Search returns no results:**
-- Wait for initial processing to complete
-- Check if markdown files were created
-- Try broader search terms
+**Search returns no/poor results:**
+- Initial indexing may take time - check stderr for progress
+- Verify markdown files exist: `ls markdown/*.md`
+- Check search index exists: `ls markdown/.search_index.pkl`
+- Try single-word queries first, then expand
+- Review domain keywords in configuration
+
+**Server crashes or hangs:**
+- Check Python version (3.8+ required): `python --version`
+- Verify all dependencies installed: `pip install -r requirements.txt`
+- Clear cache and reprocess: `rm -rf markdown/.pdf_cache.json markdown/.search_index.pkl`
+- Check for file locking issues on Windows
 
 ### Debug Mode
 ```bash
-# Run server with debug output
-export PDF_FOLDER="/path/to/pdfs"
-python server.py 2>&1 | tee server.log
+# Run with full debug output
+python server.py 2>&1 | tee debug.log
+
+# Check server initialization
+grep "initialization" debug.log
+
+# Monitor PDF processing
+grep "Processing\|Error" debug.log
 ```
 
-### Validation
+### Validation Commands
 ```bash
-# Test your configuration
+# Test configuration validity
 python manage_server.py test
 
-# Check configuration syntax
-python -c "from config import load_config_from_env_or_file; print('Config OK')"
+# Verify configuration loading
+python -c "from config import load_config_from_env_or_file; c=load_config_from_env_or_file(); print(f'✓ Config loaded: {c.server.name}')"
+
+# Check MCP integration
+python generate_mcp_config.py  # Should output valid JSON
 ```
 
 ## 🚀 Advanced Usage
@@ -327,49 +390,102 @@ Configure domain-specific keywords for better search relevance:
 }
 ```
 
-## 🔄 Migration from QuantConnect Server
+## 🏗️ Architecture Overview
 
-If you're migrating from the original QuantConnect server:
+### Core Components
 
-1. **Backup your data**:
-   ```bash
-   cp -r quantconnect-docs quantconnect-docs-backup
-   ```
+1. **SearchIndex Class** (`server.py:27-140`)
+   - Implements inverted index with TF-IDF scoring
+   - Handles word tokenization and document indexing
+   - Provides proximity-based ranking for multi-word queries
 
-2. **Create new configuration**:
-   ```bash
-   python manage_server.py create-config
-   # Use your existing folder paths when prompted
-   ```
+2. **GenericPDFServer Class** (`server.py:142-661`)
+   - Main server implementation with MCP protocol handling
+   - Manages PDF processing pipeline
+   - Handles async operations and background initialization
 
-3. **Update your MCP config**:
-   ```bash
-   python generate_mcp_config.py --merge
-   ```
+3. **Configuration System** (`config.py`)
+   - Dataclass-based type-safe configuration
+   - JSON schema validation
+   - Environment variable support
 
-4. **Test the migration**:
-   ```bash
-   python manage_server.py test
-   ```
+4. **Management CLI** (`manage_server.py`)
+   - Interactive configuration creation
+   - PDF management operations
+   - Server testing and validation
 
-## 📝 Version History
+### Data Flow
 
-- **v2.0.0**: Complete refactor to generic, configurable server
-- **v1.0.0**: QuantConnect-specific implementation (legacy)
+```
+PDFs → PDF Reader → Markdown Converter → Search Index → MCP Tools → Claude
+         ↓                    ↓                ↓
+    [.pdf files]      [.md cache files]  [.search_index.pkl]
+```
+
+## 🔄 Current Server Configuration
+
+The repository currently includes a configuration for QuantConnect documentation (`server_config.json`). To create your own server:
+
+```bash
+# Option 1: Interactive setup
+python manage_server.py create-config
+
+# Option 2: Copy and modify an example
+cp examples/tech_docs_config.json server_config.json
+# Edit server_config.json with your settings
+```
+
+## 📚 Example Use Cases
+
+- **Legal Firms**: Search through contracts, case files, and legal documents
+- **Research Labs**: Query scientific papers and technical reports  
+- **Software Teams**: Access API documentation and technical specs
+- **Medical Practices**: Search patient records and medical literature
+- **Educational Institutions**: Browse course materials and textbooks
 
 ## 🤝 Contributing
 
-To extend the server:
+We welcome contributions! Here are some ways to help:
 
-1. **Add new document formats**: Extend conversion in `server.py`
-2. **Improve search**: Enhance the `SearchIndex` class  
-3. **Add specialized tools**: Create domain-specific search functions
-4. **Performance optimization**: Implement parallel processing or database storage
+### Enhancement Ideas
+1. **Document Format Support**: Add support for Word, HTML, or other formats
+2. **Search Improvements**: Implement semantic search, fuzzy matching, or ML-based ranking
+3. **Performance**: Add database backend, parallel processing, or distributed indexing
+4. **Tools**: Create specialized MCP tools for specific domains
+5. **UI**: Build a web interface for configuration management
+
+### Development Guidelines
+- Follow existing code style and patterns
+- Add tests for new functionality
+- Update documentation for new features
+- Submit PRs with clear descriptions
+
+## 🔐 Security Considerations
+
+- The server only has read access to specified PDF folders
+- No external network calls are made during operation
+- Sensitive data remains local - nothing is sent to external services
+- Configure appropriate file permissions for your PDF folders
 
 ## 📄 License
 
-This project is open source. See the license file for details.
+This project is open source. See LICENSE file for details.
+
+## 🙏 Acknowledgments
+
+Built with the [Model Context Protocol](https://modelcontextprotocol.io/) by Anthropic.
 
 ---
 
-**Ready to get started?** Run `python manage_server.py create-config` to create your first PDF server! 🎉
+**Ready to transform your PDFs into a searchable knowledge base?** 
+
+Run `python manage_server.py create-config` to get started! 🚀
+
+## 📦 Dependencies
+
+- **mcp**: Model Context Protocol SDK for building MCP servers
+- **PyPDF2**: PDF parsing and text extraction
+- **asyncio**: Asynchronous I/O for concurrent operations
+- **jsonschema**: JSON validation for configuration files
+
+All dependencies are lightweight and have minimal system requirements.
