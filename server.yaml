@@ -1,0 +1,95 @@
+name: knowledge-engine
+type: server
+
+meta:
+  category: productivity
+  tags:
+    - pdf
+    - search
+    - documents
+    - knowledge-base
+    - documentation
+    - research
+    - tfidf
+    - indexing
+
+about:
+  title: MCP Server Knowledge Engine
+  description: |
+    Transform any PDF document collection into an intelligent, searchable knowledge base.
+    Features advanced TF-IDF-based search with proximity matching, domain-specific optimization,
+    and smart caching for high-performance document retrieval.
+  icon: https://raw.githubusercontent.com/lhstorm/mcp_server_knowledge_engine/main/.github/icon.png
+  author: lhstorm
+  homepage: https://github.com/lhstorm/mcp_server_knowledge_engine
+
+source:
+  project: lhstorm/mcp_server_knowledge_engine
+  commit: c13183d9bcc49c0be01ca82823f1706bc5c75d0f
+  license: MIT
+
+config:
+  env:
+    - name: PDF_FOLDER
+      description: |
+        Path to the folder containing PDF documents to index and search.
+        This folder will be monitored for PDFs to process.
+      required: true
+      default: /app/pdfs
+
+    - name: MARKDOWN_FOLDER
+      description: |
+        Path to the folder where converted markdown files and search indices will be stored.
+        This should be a persistent volume to maintain the search index across restarts.
+      required: true
+      default: /app/markdown
+
+    - name: SERVER_NAME
+      description: |
+        Unique identifier for this server instance. Used for configuration and logging.
+        Should be descriptive of your document collection (e.g., 'legal-docs-server', 'research-papers').
+      required: false
+      default: pdf-knowledge-server
+
+    - name: MAX_FILE_SIZE_MB
+      description: |
+        Maximum PDF file size in megabytes that will be processed.
+        Files larger than this will be skipped.
+      required: false
+      default: "50"
+
+    - name: MAX_RESULTS_DEFAULT
+      description: |
+        Default number of search results to return when not specified in the query.
+      required: false
+      default: "5"
+
+    - name: CONTEXT_SIZE
+      description: |
+        Number of characters of context to include around search matches in results.
+      required: false
+      default: "500"
+
+  secrets: []
+
+volumes:
+  - name: pdfs
+    description: |
+      Mount your PDF documents here. The server will process all PDFs in this directory
+      and its subdirectories, creating a searchable index.
+    path: /app/pdfs
+    required: true
+
+  - name: markdown
+    description: |
+      Persistent storage for converted markdown files, search indices, and cache.
+      This volume should be persistent to avoid reprocessing PDFs on every restart.
+    path: /app/markdown
+    required: true
+
+  - name: config
+    description: |
+      Optional: Mount a custom server_config.json file here to override default configuration.
+      If not provided, the server will use environment variables and defaults.
+    path: /app/config
+    required: false

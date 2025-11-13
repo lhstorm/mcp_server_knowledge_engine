@@ -1,0 +1,62 @@
+# Git files
+.git
+.gitignore
+.gitattributes
+
+# Python cache
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info
+dist
+build
+.eggs
+
+# Virtual environments
+venv
+env
+ENV
+virtualenv
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Documentation
+*.md
+!README.md
+SETUP_GUIDE.md
+
+# Test files
+tests
+*.test.py
+
+# Local data (will be mounted as volumes)
+quantconnect-docs
+*.pdf
+markdown
+*.pkl
+*.json.cache
+.pdf_cache.json
+.search_index.pkl
+
+# CI/CD
+.github
+.gitlab-ci.yml
+.travis.yml
+
+# Docker files (no need to copy into image)
+docker-compose.yml
+.dockerignore
+
+# Logs
+*.log
+
+# OS files
+Thumbs.db

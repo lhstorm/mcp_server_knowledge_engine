@@ -1,0 +1,47 @@
+[
+  {
+    "name": "search_docs",
+    "description": "Search through PDF documentation using advanced TF-IDF-based search with proximity matching. Returns relevant excerpts with context from your document collection.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "The search query or topic to look for in the documentation"
+        },
+        "max_results": {
+          "type": "integer",
+          "description": "Maximum number of results to return (default: 5)",
+          "default": 5
+        }
+      },
+      "required": ["query"]
+    }
+  },
+  {
+    "name": "list_docs",
+    "description": "List all available PDF documents in the knowledge base with their metadata and page counts.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "get_document_content",
+    "description": "Retrieve the full content or specific pages from a PDF document in the knowledge base.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "filename": {
+          "type": "string",
+          "description": "The filename of the document (with or without .md extension)"
+        },
+        "page_number": {
+          "type": "integer",
+          "description": "Specific page number to retrieve (optional, returns full document if not specified)"
+        }
+      },
+      "required": ["filename"]
+    }
+  }
+]

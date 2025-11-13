@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  mcp-knowledge-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mcp-knowledge-engine
+
+    # Environment variables for configuration
+    environment:
+      - PDF_FOLDER=/app/pdfs
+      - MARKDOWN_FOLDER=/app/markdown
+      - SERVER_NAME=pdf-knowledge-server
+      - MAX_FILE_SIZE_MB=50
+      - MAX_RESULTS_DEFAULT=5
+      - CONTEXT_SIZE=500
+
+    # Volume mounts for data persistence
+    volumes:
+      # Mount your PDF documents here
+      - ./pdfs:/app/pdfs:ro
+
+      # Persistent storage for markdown and cache (read-write)
+      - ./data/markdown:/app/markdown
+
+      # Optional: Mount custom configuration
+      # - ./server_config.json:/app/config/server_config.json:ro
+
+    # MCP servers use stdio for communication
+    # No ports need to be exposed
+
+    # Restart policy
+    restart: unless-stopped
+
+    # Resource limits (optional)
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+# Example usage:
+# 1. Place your PDF files in ./pdfs directory
+# 2. Run: docker-compose up -d
+# 3. View logs: docker-compose logs -f
+# 4. Stop: docker-compose down
+# 5. Access via Claude Desktop MCP configuration

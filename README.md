@@ -80,6 +80,119 @@ python generate_mcp_config.py
 
 Restart Claude Desktop and your server will appear in the MCP tools menu!
 
+## 🐳 Docker Installation (Alternative)
+
+You can run the MCP Knowledge Engine in a Docker container for easier deployment and isolation.
+
+### Prerequisites
+
+- Docker Desktop installed
+- Claude Desktop app (for MCP integration)
+
+### Quick Start with Docker
+
+1. **Clone the repository**
+```bash
+git clone https://github.com/lhstorm/mcp_server_knowledge_engine.git
+cd mcp_server_knowledge_engine
+```
+
+2. **Prepare your PDF documents**
+```bash
+# Create a directory for your PDFs
+mkdir -p pdfs
+# Copy your PDF files to this directory
+cp /path/to/your/*.pdf pdfs/
+```
+
+3. **Build the Docker image**
+```bash
+docker build -t mcp-knowledge-engine .
+```
+
+4. **Run with docker-compose (Recommended)**
+```bash
+# Create data directory for persistent storage
+mkdir -p data/markdown
+
+# Start the server
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop the server
+docker-compose down
+```
+
+5. **Or run with Docker directly**
+```bash
+docker run -d \
+  --name mcp-knowledge-engine \
+  -v $(pwd)/pdfs:/app/pdfs:ro \
+  -v $(pwd)/data/markdown:/app/markdown \
+  -e SERVER_NAME=my-pdf-server \
+  mcp-knowledge-engine
+```
+
+### Docker Configuration
+
+The Docker container supports the following environment variables:
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `PDF_FOLDER` | Path to PDF documents | `/app/pdfs` |
+| `MARKDOWN_FOLDER` | Path for markdown cache | `/app/markdown` |
+| `SERVER_NAME` | Server identifier | `pdf-knowledge-server` |
+| `MAX_FILE_SIZE_MB` | Max PDF file size (MB) | `50` |
+| `MAX_RESULTS_DEFAULT` | Default search results | `5` |
+| `CONTEXT_SIZE` | Context characters around matches | `500` |
+
+### Docker Volumes
+
+Three volume mount points are available:
+
+- **`/app/pdfs`** (required): Mount your PDF documents here
+- **`/app/markdown`** (required): Persistent storage for cache and indices
+- **`/app/config`** (optional): Mount custom `server_config.json`
+
+### Using with Claude Desktop (Docker)
+
+To use the Docker container with Claude Desktop, update your MCP configuration:
+
+**macOS/Linux**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+**Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "knowledge-engine": {
+      "command": "docker",
+      "args": [
+        "run",
+        "--rm",
+        "-i",
+        "-v",
+        "/absolute/path/to/pdfs:/app/pdfs:ro",
+        "-v",
+        "/absolute/path/to/data/markdown:/app/markdown",
+        "mcp-knowledge-engine"
+      ]
+    }
+  }
+}
+```
+
+**Important**: Replace `/absolute/path/to/pdfs` and `/absolute/path/to/data/markdown` with actual absolute paths on your system.
+
+### Docker Best Practices
+
+1. **Persistent Storage**: Always mount `/app/markdown` as a volume to preserve the search index
+2. **Read-Only PDFs**: Mount PDF folder as read-only (`:ro`) for security
+3. **Resource Limits**: Use docker-compose to set CPU and memory limits
+4. **Updates**: Rebuild the image when updating the server code
+5. **Logs**: Check container logs for initialization and processing status
+
 ## 💬 Using with Claude Desktop
 
 Once configured, you can interact with your PDFs naturally:
