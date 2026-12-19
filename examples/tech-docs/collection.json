@@ -1,0 +1,30 @@
+{
+  "description": "API references, technical specifications and software documentation",
+  "keywords": [
+    "API",
+    "function",
+    "method",
+    "class",
+    "object",
+    "parameter",
+    "return",
+    "variable",
+    "algorithm",
+    "database",
+    "server",
+    "client",
+    "endpoint",
+    "authentication",
+    "authorization",
+    "configuration",
+    "installation",
+    "deployment",
+    "debugging",
+    "testing",
+    "framework",
+    "library",
+    "module",
+    "package",
+    "dependency"
+  ]
+}
