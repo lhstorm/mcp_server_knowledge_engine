@@ -1,0 +1,104 @@
+[
+  {
+    "name": "list_collections",
+    "description": "List the document collections available to search, with their descriptions, document and page counts, and whether they are still being indexed. Each collection is a folder of PDFs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "search",
+    "description": "Full-text search over the PDF collections. Returns the best-matching pages, each with its collection, document, page number and an excerpt with the matching words in bold. Use get_document to read a matching page in full.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "description": "Words to search for. Matching is on whole words, not phrases.",
+          "type": "string"
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Collection to search. Leave empty to search every collection."
+        },
+        "max_results": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How many pages to return (default 5, at most 50)."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  },
+  {
+    "name": "list_documents",
+    "description": "List the documents in one collection with their page counts and indexing status. Documents in subfolders are shown with their path inside the collection.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "collection": {
+          "description": "Collection name from list_collections.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "collection"
+      ]
+    }
+  },
+  {
+    "name": "get_document",
+    "description": "Read the text of a document, optionally limited to a page range. Long documents are cut off at a size limit; the reply then says which page to continue from.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "collection": {
+          "description": "Collection name from list_collections.",
+          "type": "string"
+        },
+        "document": {
+          "description": "Document path from list_documents or search, or just its file name.",
+          "type": "string"
+        },
+        "start_page": {
+          "default": 1,
+          "description": "First page to return.",
+          "type": "integer"
+        },
+        "end_page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Last page to return. Leave empty for the end."
+        }
+      },
+      "required": [
+        "collection",
+        "document"
+      ]
+    }
+  }
+]

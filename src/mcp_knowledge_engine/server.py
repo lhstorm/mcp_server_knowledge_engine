@@ -1,10 +1,11 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any
+from typing import Annotated, Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
+from pydantic import Field
 
 from . import __version__
 from .library import Library, LookupFailed
@@ -22,21 +23,37 @@ def build_server(library: Library) -> MCPServer:
         instructions=_instructions(library),
     )
 
-    @server.tool(annotations=_READ_ONLY)
+    @server.tool(
+        annotations=_READ_ONLY,
+        description=(
+            "List the document collections available to search, with their descriptions, document and page counts, "
+            "and whether they are still being indexed. Each collection is a folder of PDFs."
+        ),
+    )
     def list_collections() -> dict[str, Any]:
-        """List the document collections available to search, with their descriptions, document and page counts,
-        and whether they are still being indexed. Each collection is a folder of PDFs."""
         library.refresh()
         response: dict[str, Any] = {"collections": [collection.summary() for collection in library.collections()]}
         if not response["collections"]:
             response["note"] = "There are no collections yet. Add a folder of PDFs under the knowledge root."
         return response
 
-    @server.tool(annotations=_READ_ONLY)
-    def search(query: str, collection: str | None = None, max_results: int | None = None) -> dict[str, Any]:
-        """Full-text search over the PDF collections. Returns the best-matching pages, each with its collection,
-        document, page number and an excerpt with the matching words in bold. Leave `collection` empty to search
-        every collection. Use get_document to read a matching page in full."""
+    @server.tool(
+        annotations=_READ_ONLY,
+        description=(
+            "Full-text search over the PDF collections. Returns the best-matching pages, each with its collection, "
+            "document, page number and an excerpt with the matching words in bold. Use get_document to read a "
+            "matching page in full."
+        ),
+    )
+    def search(
+        query: Annotated[str, Field(description="Words to search for. Matching is on whole words, not phrases.")],
+        collection: Annotated[
+            str | None, Field(description="Collection to search. Leave empty to search every collection.")
+        ] = None,
+        max_results: Annotated[
+            int | None, Field(description=f"How many pages to return (default {settings.max_results}, at most 50).")
+        ] = None,
+    ) -> dict[str, Any]:
         library.refresh()
         limit = max(1, min(max_results or settings.max_results, _MAX_RESULTS_CAP))
         with _user_errors():
@@ -56,10 +73,16 @@ def build_server(library: Library) -> MCPServer:
             response["note"] = " ".join(notes)
         return response
 
-    @server.tool(annotations=_READ_ONLY)
-    def list_documents(collection: str) -> dict[str, Any]:
-        """List the documents in one collection with their page counts and indexing status. Documents in
-        subfolders are shown with their path inside the collection."""
+    @server.tool(
+        annotations=_READ_ONLY,
+        description=(
+            "List the documents in one collection with their page counts and indexing status. Documents in "
+            "subfolders are shown with their path inside the collection."
+        ),
+    )
+    def list_documents(
+        collection: Annotated[str, Field(description="Collection name from list_collections.")],
+    ) -> dict[str, Any]:
         library.refresh()
         with _user_errors():
             target = library.get(collection)
@@ -68,11 +91,21 @@ def build_server(library: Library) -> MCPServer:
             response["note"] = "Still indexing; more documents may appear shortly."
         return response
 
-    @server.tool(annotations=_READ_ONLY)
-    def get_document(collection: str, document: str, start_page: int = 1, end_page: int | None = None) -> str:
-        """Read the text of a document, optionally limited to a page range. `document` can be the path from
-        list_documents or just the file name. Long documents are cut off at a size limit; the reply then says
-        which page to continue from."""
+    @server.tool(
+        annotations=_READ_ONLY,
+        description=(
+            "Read the text of a document, optionally limited to a page range. Long documents are cut off at a size "
+            "limit; the reply then says which page to continue from."
+        ),
+    )
+    def get_document(
+        collection: Annotated[str, Field(description="Collection name from list_collections.")],
+        document: Annotated[
+            str, Field(description="Document path from list_documents or search, or just its file name.")
+        ],
+        start_page: Annotated[int, Field(description="First page to return.")] = 1,
+        end_page: Annotated[int | None, Field(description="Last page to return. Leave empty for the end.")] = None,
+    ) -> str:
         library.refresh()
         with _user_errors():
             target = library.get(collection)

@@ -1,0 +1,42 @@
+name: knowledge-engine
+image: mcp/knowledge-engine
+type: server
+meta:
+  category: search
+  tags:
+    - pdf
+    - search
+    - documents
+    - knowledge-base
+    - full-text-search
+    - local
+about:
+  title: Knowledge Engine
+  description: |
+    Search folders of your own PDFs. Each subfolder of the folder you choose becomes a collection.
+
+    Features:
+    • Full-text search across all collections or one, returning the best-matching pages with highlighted excerpts
+    • Read documents in full or by page range, with page numbers for citations
+    • New, changed and deleted PDFs are picked up automatically, without a restart
+    • Your folder is mounted read-only and the server runs without network access
+  icon: https://github.com/lhstorm.png?size=200
+source:
+  project: https://github.com/lhstorm/mcp_server_knowledge_engine
+  commit: REPLACE_WITH_COMMIT_SHA
+run:
+  volumes:
+    - "{{knowledge-engine.root}}:/knowledge:ro"
+    - "mcp-knowledge-engine-cache:/cache"
+  disableNetwork: true
+config:
+  description: Choose the folder that holds your document collections, one subfolder per collection
+  parameters:
+    type: object
+    properties:
+      root:
+        type: string
+        description: Folder whose subfolders are your PDF collections. It is mounted read-only.
+        default: /Users/local-test/knowledge
+    required:
+      - root
