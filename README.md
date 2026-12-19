@@ -1,491 +1,229 @@
-# MCP Server Knowledge Engine
+# MCP Knowledge Engine
 
-A powerful Model Context Protocol (MCP) server that transforms any PDF document collection into an intelligent, searchable knowledge base accessible through Claude Desktop. This server features advanced search capabilities using TF-IDF scoring, proximity matching, and domain-specific optimization.
+An [MCP](https://modelcontextprotocol.io/) server that turns folders of PDFs into searchable collections for Claude
+and other MCP clients. Point it at one folder; every subfolder becomes a collection you can search, list and read.
 
-## 🌟 Key Features
+```
+~/knowledge/
+├── legal/                  ← collection "legal"
+│   ├── collection.json     ← optional description and keywords
+│   ├── nda.pdf
+│   └── contracts/2024/msa.pdf
+└── research/               ← collection "research"
+    └── attention.pdf
+```
 
-- **🔍 Advanced Search Engine**: TF-IDF-based inverted index with proximity matching for highly relevant results
-- **📄 Universal PDF Support**: Process any PDF collection - technical docs, legal papers, research, and more
-- **⚡ High Performance**: Cached search index, incremental processing, and background initialization
-- **🎯 Domain Optimization**: Configure domain-specific keywords for enhanced search accuracy
-- **⚙️ Fully Configurable**: JSON-based configuration with environment variable support
-- **🛠️ Comprehensive CLI**: Complete server management through intuitive commands
-- **🔗 Seamless MCP Integration**: Ready-to-use with Claude Desktop, VS Code, and other MCP clients
-- **📊 Smart Caching**: MD5 hash-based change detection for efficient updates
+- **One install for any number of collections.** Add a collection by creating a folder.
+- **No restarts.** New, changed and deleted PDFs are picked up the next time Claude uses a tool.
+- **Your files stay read-only.** Extracted text and indexes live in a separate cache folder.
+- **Page-level results.** Search returns the best pages with a highlighted excerpt, so Claude can cite
+  document and page.
 
-## 📋 Quick Start
+## Install
 
-### Prerequisites
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) (or any way to install a Python 3.11+
+package).
 
-- Python 3.8 or higher
-- pip (Python package manager)
-- Claude Desktop app (for MCP integration)
-
-### 1. Installation
+Until the package is published to PyPI, run it straight from GitHub:
 
 ```bash
-# Clone the repository
-git clone https://github.com/lhstorm/mcp_server_knowledge_engine.git
-cd mcp_server_knowledge_engine
-
-# Create virtual environment (recommended)
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
+uvx --from git+https://github.com/lhstorm/mcp_server_knowledge_engine mcp-knowledge-engine --version
 ```
 
-### 2. Create Your Server
+Once it is on PyPI this becomes `uvx mcp-knowledge-engine`.
+
+## Connect it to Claude
+
+### Claude Desktop
+
+Print a ready-made config entry for your folder:
 
 ```bash
-# Interactive setup
-python manage_server.py create-config
-
-# This will ask you for:
-# - Server name (e.g., 'legal-docs-server')
-# - Display name (e.g., 'Legal Documents Server')
-# - PDF folder location
-# - Domain-specific keywords
+uvx --from git+https://github.com/lhstorm/mcp_server_knowledge_engine \
+  mcp-knowledge-engine claude-config --root ~/knowledge --from-git
 ```
 
-### 3. Add PDF Documents
+Paste the `knowledge-engine` entry into `mcpServers` in Claude Desktop's config file and restart Claude Desktop:
 
-```bash
-# Add individual PDFs
-python manage_server.py add-pdf /path/to/document.pdf
-python manage_server.py add-pdf /path/to/another-doc.pdf
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 
-# Or copy PDFs directly to your configured folder
-```
-
-### 4. Process Documents
-
-```bash
-# Convert PDFs to searchable format
-python manage_server.py process-pdfs
-```
-
-### 5. Generate MCP Configuration
-
-```bash
-# Generate configuration for Claude Desktop
-python generate_mcp_config.py --merge
-
-# Or get the config to copy manually
-python generate_mcp_config.py
-```
-
-### 6. Start Using with Claude
-
-Restart Claude Desktop and your server will appear in the MCP tools menu!
-
-## 💬 Using with Claude Desktop
-
-Once configured, you can interact with your PDFs naturally:
-
-**Example prompts:**
-- "Search for information about [topic] in the documentation"
-- "What does the documentation say about [specific feature]?"
-- "Find all references to [keyword] across all PDFs"
-- "Show me the content of [document name]"
-- "List all available documents"
-
-**Advanced usage:**
-- "Search for [term1] near [term2]" - Leverages proximity matching
-- "Get page 15 of [document]" - Retrieves specific pages
-- "Find the top 10 results for [query]" - Adjusts result count
-
-## 📁 Project Structure
-
-```
-mcp_server_knowledge_engine/
-├── server.py              # Main MCP server with search engine
-├── config.py              # Configuration management & validation
-├── manage_server.py       # CLI for server management
-├── generate_mcp_config.py # MCP configuration generator
-├── convert_pdfs.py        # Standalone PDF conversion utility
-├── server_config.json     # Active server configuration
-├── requirements.txt       # Python dependencies
-├── examples/              # Example configurations
-│   ├── legal_docs_config.json
-│   ├── medical_docs_config.json
-│   ├── research_papers_config.json
-│   └── tech_docs_config.json
-└── your-pdfs/             # Your PDF folder (configurable)
-    ├── document1.pdf
-    ├── document2.pdf
-    └── markdown/          # Auto-generated cache
-        ├── .pdf_cache.json      # Processing metadata
-        ├── .search_index.pkl    # Cached search index
-        ├── document1.md         # Converted documents
-        └── document2.md
-```
-
-## ⚙️ Configuration
-
-The server is configured via `server_config.json`:
+The entry looks like this:
 
 ```json
 {
-  "server": {
-    "name": "my-docs-server",
-    "display_name": "My Documents Server", 
-    "description": "Search through my PDF collection",
-    "version": "1.0.0"
-  },
-  "storage": {
-    "pdf_folder": "./docs",
-    "markdown_folder": "./docs/markdown",
-    "domain_keywords": ["keyword1", "keyword2", "domain-term"]
-  },
-  "tools": {
-    "search": {
-      "name": "search_docs",
-      "description": "Search through PDF documentation"
-    },
-    "list": {
-      "name": "list_docs", 
-      "description": "List all available documents"
-    },
-    "content": {
-      "name": "get_document_content",
-      "description": "Get full content from documents"
-    },
-    "max_results_default": 5
-  },
-  "processing": {
-    "cache_enabled": true,
-    "parallel_processing": true,
-    "max_file_size_mb": 50,
-    "context_size": 500
+  "mcpServers": {
+    "knowledge-engine": {
+      "command": "uvx",
+      "args": [
+        "--from", "git+https://github.com/lhstorm/mcp_server_knowledge_engine",
+        "mcp-knowledge-engine", "--root", "/Users/you/knowledge"
+      ]
+    }
   }
 }
 ```
 
-## 🛠️ Management Commands
-
-### Server Management
-```bash
-# Create new configuration
-python manage_server.py create-config
-
-# Test configuration
-python manage_server.py test
-
-# Generate MCP config
-python manage_server.py generate-mcp-config
-```
-
-### PDF Management
-```bash
-# List all PDFs
-python manage_server.py list-pdfs
-
-# Add PDF
-python manage_server.py add-pdf document.pdf
-
-# Remove PDF  
-python manage_server.py remove-pdf document.pdf
-
-# Process all PDFs
-python manage_server.py process-pdfs
-```
-
-### MCP Configuration
-```bash
-# Print MCP config
-python generate_mcp_config.py
-
-# Automatically merge with Claude Desktop config
-python generate_mcp_config.py --merge
-
-# Save to file
-python generate_mcp_config.py --output my_mcp_config.json
-```
-
-## 💡 Usage Examples
-
-### Legal Documents Server
-```json
-{
-  "server": {
-    "name": "legal-docs-server",
-    "display_name": "Legal Documents Server"
-  },
-  "storage": {
-    "domain_keywords": ["contract", "liability", "jurisdiction", "plaintiff", "defendant"]
-  }
-}
-```
-
-### Technical Documentation Server
-```json
-{
-  "server": {
-    "name": "tech-docs-server", 
-    "display_name": "Technical Documentation Server"
-  },
-  "storage": {
-    "domain_keywords": ["API", "function", "class", "method", "parameter", "return"]
-  }
-}
-```
-
-### Research Papers Server
-```json
-{
-  "server": {
-    "name": "research-server",
-    "display_name": "Research Papers Server"
-  },
-  "storage": {
-    "domain_keywords": ["hypothesis", "methodology", "results", "conclusion", "analysis"]
-  }
-}
-```
-
-## 🔧 Available MCP Tools
-
-Each server provides three configurable tools:
-
-1. **Search Tool** (default: `search_docs`)
-   - Intelligent search through all documents
-   - TF-IDF scoring with proximity matching
-   - Returns relevant excerpts with context
-
-2. **List Tool** (default: `list_docs`)  
-   - Lists all available documents
-   - Shows document metadata and page counts
-
-3. **Content Tool** (default: `get_document_content`)
-   - Retrieves full document content
-   - Can fetch specific pages
-   - Includes complete markdown formatting
-
-## 🎯 Domain Customization
-
-The server adapts to your domain through:
-
-- **Domain Keywords**: Configure terms important to your field
-- **Tool Names**: Customize tool names (e.g., `search_legal_docs`)
-- **Descriptions**: Tailor descriptions for your use case
-- **Context Size**: Adjust how much context to return in search results
-
-## 🔍 How the Search Engine Works
-
-### Inverted Index Architecture
-The server uses an advanced inverted index for lightning-fast searches:
-
-1. **Document Processing**: PDFs are converted to markdown and tokenized
-2. **Index Building**: Words are mapped to their locations (document, page, position)
-3. **TF-IDF Scoring**: 
-   - **TF (Term Frequency)**: How often a word appears in a document
-   - **IDF (Inverse Document Frequency)**: How rare a word is across all documents
-   - Combined score ensures relevant, unique results rank higher
-
-### Search Features
-- **Proximity Boosting**: Multi-word queries score higher when terms appear close together
-- **Context Extraction**: Returns relevant snippets with search terms highlighted
-- **Domain Keyword Recognition**: Configured keywords get special treatment
-- **Page-Level Precision**: Results include specific page numbers
-- **Smart Caching**: Search index persists between server restarts
-
-## 📊 Performance Optimizations
-
-- **Incremental Processing**: MD5 hash-based change detection - only new/modified PDFs are processed
-- **Persistent Search Index**: Pickled index loads instantly on server restart
-- **Background Initialization**: Server accepts connections while building index
-- **Memory Efficiency**: Streaming PDF processing and markdown storage
-- **Configurable Limits**: Control file size limits and processing parameters
-
-## 🐛 Troubleshooting
-
-### Common Issues & Solutions
-
-**Server not appearing in Claude Desktop:**
-- Ensure MCP configuration was merged: `python generate_mcp_config.py --merge`
-- Check Python path: `which python` or `where python` (Windows)
-- Verify server_config.json exists and is valid JSON
-- Restart Claude Desktop after configuration changes
-
-**PDFs not processing:**
-- Check folder permissions: `ls -la /path/to/pdf/folder`
-- Verify PDF files aren't corrupted: `file document.pdf`
-- Look for errors in stderr: `python server.py 2>error.log`
-- Ensure sufficient disk space for markdown cache
-
-**Search returns no/poor results:**
-- Initial indexing may take time - check stderr for progress
-- Verify markdown files exist: `ls markdown/*.md`
-- Check search index exists: `ls markdown/.search_index.pkl`
-- Try single-word queries first, then expand
-- Review domain keywords in configuration
-
-**Server crashes or hangs:**
-- Check Python version (3.8+ required): `python --version`
-- Verify all dependencies installed: `pip install -r requirements.txt`
-- Clear cache and reprocess: `rm -rf markdown/.pdf_cache.json markdown/.search_index.pkl`
-- Check for file locking issues on Windows
-
-### Debug Mode
-```bash
-# Run with full debug output
-python server.py 2>&1 | tee debug.log
-
-# Check server initialization
-grep "initialization" debug.log
-
-# Monitor PDF processing
-grep "Processing\|Error" debug.log
-```
-
-### Validation Commands
-```bash
-# Test configuration validity
-python manage_server.py test
-
-# Verify configuration loading
-python -c "from config import load_config_from_env_or_file; c=load_config_from_env_or_file(); print(f'✓ Config loaded: {c.server.name}')"
-
-# Check MCP integration
-python generate_mcp_config.py  # Should output valid JSON
-```
-
-## 🚀 Advanced Usage
-
-### Multiple Servers
-You can run multiple specialized servers:
+### Claude Code
 
 ```bash
-# Legal documents server
-python manage_server.py --config legal_config.json create-config
-
-# Technical docs server  
-python manage_server.py --config tech_config.json create-config
-
-# Research papers server
-python manage_server.py --config research_config.json create-config
+claude mcp add knowledge-engine -- uvx --from git+https://github.com/lhstorm/mcp_server_knowledge_engine \
+  mcp-knowledge-engine --root ~/knowledge
 ```
 
-### Batch Processing
-```bash
-# Process multiple PDF folders
-for folder in docs legal_docs tech_docs; do
-    python convert_pdfs.py "$folder" "$folder/markdown"
-done
-```
+### Docker
 
-### Custom Keywords
-Configure domain-specific keywords for better search relevance:
+See [Running in Docker](#running-in-docker).
+
+## Using it
+
+Ask Claude things like:
+
+- "What collections do I have?"
+- "Search my legal collection for termination clauses."
+- "What do my research papers say about attention heads? Cite the pages."
+- "Read pages 3 to 5 of contracts/2024/msa.pdf."
+
+The server provides four read-only tools:
+
+| Tool | What it does |
+|------|--------------|
+| `list_collections` | Collections with description, document and page counts, and indexing status |
+| `search` | Best-matching pages across all collections, or one if `collection` is given, with highlighted excerpts |
+| `list_documents` | Documents in a collection, with page counts and any problems (too large, unreadable, no text) |
+| `get_document` | The text of a document or a page range; long documents are cut off with a note saying where to continue |
+
+## Collections
+
+- Every folder directly under the root is a collection named after the folder. PDFs in its subfolders are
+  included and shown with their path, such as `contracts/2024/msa.pdf`.
+- PDFs placed directly in the root form one more collection, named after the root folder.
+- Files and folders whose names start with `.` are ignored.
+
+### collection.json
+
+Optional. It tells Claude what the collection contains and which terms matter most:
 
 ```json
 {
-  "storage": {
-    "domain_keywords": [
-      "algorithm", "data structure", "complexity",
-      "optimization", "performance", "scalability"
-    ]
-  }
+  "description": "Contracts, agreements, case files and legal memos",
+  "keywords": ["indemnity", "termination", "liability"]
 }
 ```
 
-## 🏗️ Architecture Overview
+Claude sees the `description` through `list_collections`, so a specific description helps it choose the right
+collection. Query words that match `keywords` count 1.5 times as much when ranking. See [examples/](examples/) for
+legal, medical, research and technical starting points.
 
-### Core Components
+## Settings
 
-1. **SearchIndex Class** (`server.py:27-140`)
-   - Implements inverted index with TF-IDF scoring
-   - Handles word tokenization and document indexing
-   - Provides proximity-based ranking for multi-word queries
+Every setting can be given as a command-line option or an environment variable.
 
-2. **GenericPDFServer Class** (`server.py:142-661`)
-   - Main server implementation with MCP protocol handling
-   - Manages PDF processing pipeline
-   - Handles async operations and background initialization
+| Option | Environment variable | Default | Meaning |
+|--------|---------------------|---------|---------|
+| `--root` | `KNOWLEDGE_ROOT` | (required) | Folder whose subfolders are the collections |
+| `--cache-dir` | `KNOWLEDGE_CACHE_DIR` | OS cache folder¹ | Where extracted text and indexes are kept |
+| `--max-file-size-mb` | `KNOWLEDGE_MAX_FILE_SIZE_MB` | `50` | PDFs larger than this are listed but skipped |
+| `--context-chars` | `KNOWLEDGE_CONTEXT_CHARS` | `300` | Length of search excerpts |
+| `--max-results` | `KNOWLEDGE_MAX_RESULTS` | `5` | Default number of search results (callers can ask for up to 50) |
+| `--max-document-chars` | `KNOWLEDGE_MAX_DOCUMENT_CHARS` | `20000` | Most characters `get_document` returns per call |
+| `--log-level` | `KNOWLEDGE_LOG_LEVEL` | `INFO` | Log level; logs go to stderr |
 
-3. **Configuration System** (`config.py`)
-   - Dataclass-based type-safe configuration
-   - JSON schema validation
-   - Environment variable support
+¹ `~/Library/Caches/mcp-knowledge-engine` on macOS, `%LOCALAPPDATA%\mcp-knowledge-engine` on Windows,
+`~/.cache/mcp-knowledge-engine` elsewhere.
 
-4. **Management CLI** (`manage_server.py`)
-   - Interactive configuration creation
-   - PDF management operations
-   - Server testing and validation
-
-### Data Flow
-
-```
-PDFs → PDF Reader → Markdown Converter → Search Index → MCP Tools → Claude
-         ↓                    ↓                ↓
-    [.pdf files]      [.md cache files]  [.search_index.pkl]
-```
-
-## 🔄 Current Server Configuration
-
-The repository currently includes a configuration for QuantConnect documentation (`server_config.json`). To create your own server:
+## Commands
 
 ```bash
-# Option 1: Interactive setup
-python manage_server.py create-config
-
-# Option 2: Copy and modify an example
-cp examples/tech_docs_config.json server_config.json
-# Edit server_config.json with your settings
+mcp-knowledge-engine --root ~/knowledge          # run the MCP server over stdio (what Claude launches)
+mcp-knowledge-engine index --root ~/knowledge    # index everything now and print a summary
+mcp-knowledge-engine claude-config --root ~/knowledge [--from-git | --docker]
 ```
 
-## 📚 Example Use Cases
+Running `index` once before the first use isn't required, but it means Claude doesn't have to wait for a large
+collection to be indexed.
 
-- **Legal Firms**: Search through contracts, case files, and legal documents
-- **Research Labs**: Query scientific papers and technical reports  
-- **Software Teams**: Access API documentation and technical specs
-- **Medical Practices**: Search patient records and medical literature
-- **Educational Institutions**: Browse course materials and textbooks
+## How indexing works
 
-## 🤝 Contributing
+- **Text extraction.** Each PDF's text is extracted once with [pypdf](https://pypdf.readthedocs.io/) and cached
+  under its SHA-256 hash. Renaming, moving or copying a PDF doesn't extract it again.
+- **Change detection.** When a tool is called, the server checks the folders for added, changed or removed files,
+  at most every 5 seconds. A file counts as changed when its size or modification time changes.
+- **Background indexing.** Changes are indexed in a background thread. Small updates usually finish before the
+  tool answers. During a large first-time index, results note which collections are still being indexed.
+- **Ranking.** Search ranks pages with BM25 (a refined TF-IDF) and boosts pages where the query words appear
+  close together.
+- **Scanned PDFs.** PDFs that contain only images have no text to extract. `list_documents` flags them; OCR isn't
+  supported.
 
-We welcome contributions! Here are some ways to help:
+## Running in Docker
 
-### Enhancement Ideas
-1. **Document Format Support**: Add support for Word, HTML, or other formats
-2. **Search Improvements**: Implement semantic search, fuzzy matching, or ML-based ranking
-3. **Performance**: Add database backend, parallel processing, or distributed indexing
-4. **Tools**: Create specialized MCP tools for specific domains
-5. **UI**: Build a web interface for configuration management
+Build the image from this repository:
 
-### Development Guidelines
-- Follow existing code style and patterns
-- Add tests for new functionality
-- Update documentation for new features
-- Submit PRs with clear descriptions
+```bash
+docker build -t mcp-knowledge-engine .
+```
 
-## 🔐 Security Considerations
+Then use this entry in Claude Desktop's `mcpServers`, replacing the path with your root folder:
 
-- The server only has read access to specified PDF folders
-- No external network calls are made during operation
-- Sensitive data remains local - nothing is sent to external services
-- Configure appropriate file permissions for your PDF folders
+```json
+"knowledge-engine": {
+  "command": "docker",
+  "args": [
+    "run", "-i", "--rm",
+    "-v", "/Users/you/knowledge:/knowledge:ro",
+    "-v", "mcp-knowledge-engine-cache:/cache",
+    "mcp-knowledge-engine"
+  ]
+}
+```
 
-## 📄 License
+- **Startup.** The container starts when Claude starts it and stops when Claude quits. Don't run it with `-d`,
+  because a stdio server with nothing attached exits immediately.
+- **Your files.** The root folder is mounted read-only.
+- **Cache.** Extracted text lives in the `mcp-knowledge-engine-cache` volume, so restarts don't re-extract.
+- **Settings.** Pass them with `-e`, for example `-e KNOWLEDGE_MAX_RESULTS=10`.
 
-This project is open source. See LICENSE file for details.
+## Troubleshooting
 
-## 🙏 Acknowledgments
+- **A document doesn't show up.** Run `mcp-knowledge-engine index --root <folder>`. It lists every skipped
+  document and why.
+- **A search finds nothing in a PDF you can see.** The PDF is probably scanned. `list_documents` will say
+  "No extractable text".
+- **The server doesn't appear in Claude Desktop.** Check that `uvx` (or `docker`) is on the PATH that Claude
+  Desktop uses, or give its full path in `command`. Claude Desktop's MCP logs show the server's stderr output.
+- **Start from scratch.** Delete the cache folder. Your PDFs are never modified.
 
-Built with the [Model Context Protocol](https://modelcontextprotocol.io/) by Anthropic.
+## Migrating from 1.x
 
----
+Version 2 replaces `server_config.json`, `manage_server.py`, `generate_mcp_config.py` and `convert_pdfs.py`.
 
-**Ready to transform your PDFs into a searchable knowledge base?** 
+1. Point `--root` at the folder that contains your PDF folder. The PDF folder becomes a collection, or point
+   `--root` at the PDF folder itself to keep a single collection.
+2. Move `domain_keywords` and `description` from `server_config.json` into a `collection.json` in that folder.
+3. Delete the old `markdown/` folder inside your PDF folder. Otherwise it shows up as an empty collection.
+4. Replace the old Claude Desktop entry with the output of `claude-config`.
 
-Run `python manage_server.py create-config` to get started! 🚀
+Custom tool names are gone. The tools are always the four above, and collections tell them apart.
 
-## 📦 Dependencies
+## Development
 
-- **mcp**: Model Context Protocol SDK for building MCP servers
-- **PyPDF2**: PDF parsing and text extraction
-- **asyncio**: Asynchronous I/O for concurrent operations
-- **jsonschema**: JSON validation for configuration files
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+```
 
-All dependencies are lightweight and have minimal system requirements.
+The code lives in `src/mcp_knowledge_engine/`:
+
+| File | Responsibility |
+|------|----------------|
+| `cli.py` | Commands and settings |
+| `library.py` | Collections, change detection, cache and background indexing |
+| `index.py` | Search index and excerpts |
+| `extract.py` | PDF text extraction |
+| `server.py` | MCP tools |
+
+## License
+
+MIT. See [LICENSE](LICENSE).

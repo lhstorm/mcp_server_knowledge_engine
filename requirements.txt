@@ -1,4 +1,0 @@
-mcp
-PyPDF2
-asyncio
-jsonschema
