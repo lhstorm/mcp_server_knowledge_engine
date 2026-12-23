@@ -38,7 +38,13 @@ def make_library(tmp_path: Path, root: Path) -> Iterator[Callable[..., Library]]
     libraries: list[Library] = []
 
     def factory(**overrides: object) -> Library:
-        options = {"root": root, "cache_dir": tmp_path / "cache", "rescan_interval": 0.0, "wait_seconds": 30.0}
+        options = {
+            "root": root,
+            "cache_dir": tmp_path / "cache",
+            "rescan_interval": 0.0,
+            "wait_seconds": 30.0,
+            "search_mode": "keyword",
+        }
         options.update(overrides)
         library = Library(Settings(**options))
         libraries.append(library)

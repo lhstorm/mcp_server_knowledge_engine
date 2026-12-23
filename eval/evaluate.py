@@ -28,10 +28,7 @@ def load_questions() -> list[dict]:
 
 
 def result_pages(result: dict) -> set[int]:
-    if "pages" in result:
-        first, last = result["pages"]
-        return set(range(first, last + 1))
-    return {result["page"]}
+    return set(range(result["page"], result.get("end_page", result["page"]) + 1))
 
 
 def first_rank(results: list[dict], answers: list[dict], page_level: bool) -> int | None:
@@ -64,7 +61,12 @@ def parse_overrides(pairs: list[str]) -> dict:
         if name not in fields:
             sys.exit(f"unknown setting {name!r}; known: {', '.join(fields)}")
         default = fields[name].default
-        overrides[name] = type(default)(raw) if not isinstance(default, str) else raw
+        if isinstance(default, bool):
+            overrides[name] = raw.lower() in {"1", "true", "yes"}
+        elif isinstance(default, (int, float)):
+            overrides[name] = type(default)(raw)
+        else:
+            overrides[name] = raw
     return overrides
 
 

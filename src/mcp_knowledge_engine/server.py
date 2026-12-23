@@ -40,18 +40,26 @@ def build_server(library: Library) -> MCPServer:
     @server.tool(
         annotations=_READ_ONLY,
         description=(
-            "Full-text search over the PDF collections. Returns the best-matching pages, each with its collection, "
-            "document, page number and an excerpt with the matching words in bold. Use get_document to read a "
-            "matching page in full."
+            "Search the PDF collections. Returns the best-matching passages, each with its collection, document, "
+            "page number and an excerpt with matching words in bold. Ask in plain language or use the documents' "
+            "own terms; when search by meaning is enabled, passages that answer the question in different words "
+            "are found too. Use get_document to read a matching page in full."
         ),
     )
     def search(
-        query: Annotated[str, Field(description="Words to search for. Matching is on whole words, not phrases.")],
+        query: Annotated[
+            str,
+            Field(
+                description=(
+                    "A question or keywords. Put an exact phrase in double quotes to prefer passages containing it."
+                )
+            ),
+        ],
         collection: Annotated[
             str | None, Field(description="Collection to search. Leave empty to search every collection.")
         ] = None,
         max_results: Annotated[
-            int | None, Field(description=f"How many pages to return (default {settings.max_results}, at most 50).")
+            int | None, Field(description=f"How many results to return (default {settings.max_results}, at most 50).")
         ] = None,
     ) -> dict[str, Any]:
         library.refresh()
@@ -64,6 +72,9 @@ def build_server(library: Library) -> MCPServer:
         indexing = [target.name for target in targets if target.indexing]
         if indexing:
             notes.append(f"Still indexing {', '.join(indexing)}; results may be incomplete.")
+        embedding = [target.name for target in targets if target.embedding and target.name not in indexing]
+        if embedding and library.semantic:
+            notes.append(f"Search by meaning is still being prepared for {', '.join(embedding)}; keyword matches only.")
         if not targets:
             notes.append("There are no collections yet. Add a folder of PDFs under the knowledge root.")
         elif not results:

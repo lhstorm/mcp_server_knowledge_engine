@@ -14,6 +14,18 @@ class Settings:
     max_document_chars: int = 20_000
     rescan_interval: float = 5.0
     wait_seconds: float = 2.0
+    search_mode: str = "auto"
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    rerank_model: str = ""
+    model_dir: Path | None = None
+    passage_words: int = 150
+    passage_overlap: int = 30
+    passage_cross_pages: bool = False
+    max_per_document: int = 3
+    rrf_k: int = 60
+    keyword_weight: float = 1.0
+    vector_weight: float = 1.0
+    rerank_pool: int = 30
 
 
 def default_cache_dir() -> Path:

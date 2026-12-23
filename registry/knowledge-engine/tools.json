@@ -9,12 +9,12 @@
   },
   {
     "name": "search",
-    "description": "Full-text search over the PDF collections. Returns the best-matching pages, each with its collection, document, page number and an excerpt with the matching words in bold. Use get_document to read a matching page in full.",
+    "description": "Search the PDF collections. Returns the best-matching passages, each with its collection, document, page number and an excerpt with matching words in bold. Ask in plain language or use the documents' own terms; when search by meaning is enabled, passages that answer the question in different words are found too. Use get_document to read a matching page in full.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "query": {
-          "description": "Words to search for. Matching is on whole words, not phrases.",
+          "description": "A question or keywords. Put an exact phrase in double quotes to prefer passages containing it.",
           "type": "string"
         },
         "collection": {
@@ -39,7 +39,7 @@
             }
           ],
           "default": null,
-          "description": "How many pages to return (default 5, at most 50)."
+          "description": "How many results to return (default 5, at most 50)."
         }
       },
       "required": [
