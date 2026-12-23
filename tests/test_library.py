@@ -7,8 +7,9 @@ from mcp_knowledge_engine import library as library_module
 from mcp_knowledge_engine.library import LookupFailed
 
 
-def search_docs(collection, query):
-    return [(result["document"], result["page"]) for result in collection.search(query, limit=10)]
+def search_docs(library, collection, query):
+    results = library.search(query, [library.get(collection)], limit=10)
+    return [(result["document"], result["page"]) for result in results]
 
 
 def test_each_subfolder_is_a_collection(root, make_library):
@@ -46,8 +47,8 @@ def test_same_file_name_in_different_subfolders_stays_separate(root, make_librar
     library.sync_all()
     docs = library.get("docs")
 
-    assert search_docs(docs, "one") == [("v1/guide.pdf", 1)]
-    assert search_docs(docs, "two") == [("v2/guide.pdf", 1)]
+    assert search_docs(library, "docs", "one") == [("v1/guide.pdf", 1)]
+    assert search_docs(library, "docs", "two") == [("v2/guide.pdf", 1)]
     with pytest.raises(LookupFailed, match="matches several documents"):
         docs.resolve_document("guide")
     assert docs.resolve_document("V2/Guide.pdf") == "v2/guide.pdf"
@@ -58,21 +59,21 @@ def test_added_changed_and_removed_files_are_picked_up_without_restart(root, mak
     library = make_library()
     library.refresh()
     notes = library.get("notes")
-    assert search_docs(notes, "alpha") == [("a.pdf", 1)]
+    assert search_docs(library, "notes", "alpha") == [("a.pdf", 1)]
 
     write_pdf(root / "notes" / "b.pdf", ["bravo added later"])
     library.refresh()
-    assert search_docs(notes, "bravo") == [("b.pdf", 1)]
+    assert search_docs(library, "notes", "bravo") == [("b.pdf", 1)]
 
     write_pdf(root / "notes" / "a.pdf", ["alpha rewritten", "with a second page"])
     os.utime(root / "notes" / "a.pdf", ns=(1, 1))
     library.refresh()
-    assert search_docs(notes, "original") == []
-    assert search_docs(notes, "rewritten") == [("a.pdf", 1)]
+    assert search_docs(library, "notes", "original") == []
+    assert search_docs(library, "notes", "rewritten") == [("a.pdf", 1)]
 
     (root / "notes" / "b.pdf").unlink()
     library.refresh()
-    assert search_docs(notes, "bravo") == []
+    assert search_docs(library, "notes", "bravo") == []
     assert [d["document"] for d in notes.documents()] == ["a.pdf"]
 
 
@@ -84,7 +85,7 @@ def test_new_collection_folder_appears_on_refresh(root, make_library):
     write_pdf(root / "fresh" / "doc.pdf", ["brand new collection"])
     library.refresh()
 
-    assert search_docs(library.get("fresh"), "brand") == [("doc.pdf", 1)]
+    assert search_docs(library, "fresh", "brand") == [("doc.pdf", 1)]
 
 
 def test_restart_reuses_cached_text(root, make_library, monkeypatch):
@@ -93,13 +94,13 @@ def test_restart_reuses_cached_text(root, make_library, monkeypatch):
     make_library().sync_all()
 
     calls = []
-    original = library_module.extract_pages
-    monkeypatch.setattr(library_module, "extract_pages", lambda path: calls.append(path) or original(path))
+    original = library_module.extract
+    monkeypatch.setattr(library_module, "extract", lambda path: calls.append(path) or original(path))
     restarted = make_library()
     restarted.sync_all()
 
     assert calls == []
-    assert search_docs(restarted.get("c"), "cached") == [("a.pdf", 1)]
+    assert search_docs(restarted, "c", "cached") == [("a.pdf", 1)]
 
 
 def test_renamed_file_is_not_extracted_again(root, make_library, monkeypatch):
@@ -108,12 +109,12 @@ def test_renamed_file_is_not_extracted_again(root, make_library, monkeypatch):
     library.sync_all()
 
     calls = []
-    monkeypatch.setattr(library_module, "extract_pages", lambda path: calls.append(path) or [])
+    monkeypatch.setattr(library_module, "extract", lambda path: calls.append(path) or ([], ""))
     (root / "c" / "before.pdf").rename(root / "c" / "after.pdf")
     library.refresh()
 
     assert calls == []
-    assert search_docs(library.get("c"), "renamed") == [("after.pdf", 1)]
+    assert search_docs(library, "c", "renamed") == [("after.pdf", 1)]
 
 
 def test_files_over_the_size_limit_are_skipped_until_the_limit_allows_them(root, make_library):
@@ -130,7 +131,7 @@ def test_files_over_the_size_limit_are_skipped_until_the_limit_allows_them(root,
 
     larger_limit = make_library()
     larger_limit.sync_all()
-    assert search_docs(larger_limit.get("big"), "large") == [("large.pdf", 1)]
+    assert search_docs(larger_limit, "big", "large") == [("large.pdf", 1)]
 
 
 def test_unreadable_pdf_is_reported_and_others_still_index(root, make_library):
@@ -143,7 +144,7 @@ def test_unreadable_pdf_is_reported_and_others_still_index(root, make_library):
 
     statuses = {d["document"]: d["status"] for d in mixed.documents()}
     assert statuses == {"broken.pdf": "error", "fine.pdf": "ok"}
-    assert search_docs(mixed, "readable") == [("fine.pdf", 1)]
+    assert search_docs(library, "mixed", "readable") == [("fine.pdf", 1)]
 
 
 def test_pdf_without_text_gets_a_scanned_note(root, make_library):

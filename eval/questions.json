@@ -1,0 +1,1368 @@
+[
+  {
+    "id": "nlp-01",
+    "query": "how long did it take to train the smaller translation model, and on what GPUs",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/attention-is-all-you-need.pdf",
+        "pages": [
+          7
+        ]
+      }
+    ],
+    "evidence": "trained the base models for a total of 100,000 steps or 12 hours. For our big models,(described on the"
+  },
+  {
+    "id": "nlp-02",
+    "query": "label smoothing value ϵls used when training the Transformer",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "nlp/attention-is-all-you-need.pdf",
+        "pages": [
+          8
+        ]
+      }
+    ],
+    "evidence": "Label Smoothing During training, we employed label smoothing of value ϵls = 0.1 [36]. This"
+  },
+  {
+    "id": "nlp-03",
+    "query": "why would a model built only on attention handle relationships between far-apart words better than an RNN",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "nlp/attention-is-all-you-need.pdf",
+        "pages": [
+          6
+        ]
+      }
+    ],
+    "evidence": "The third is the path length between long-range dependencies in the network. Learning long-range"
+  },
+  {
+    "id": "nlp-04",
+    "query": "how many tokens went into each pretraining batch and roughly how many passes over the text corpus were made",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/bert.pdf",
+        "pages": [
+          13
+        ]
+      }
+    ],
+    "evidence": "sequences * 512 tokens = 128,000 tokens/batch)"
+  },
+  {
+    "id": "nlp-05",
+    "query": "recommended fine-tuning hyperparameter ranges for BERT: batch size, Adam learning rate, number of epochs",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "nlp/bert.pdf",
+        "pages": [
+          14,
+          13
+        ]
+      }
+    ],
+    "evidence": "• Learning rate (Adam): 5e-5, 3e-5, 2e-5\n• Number of epochs: 2, 3, 4"
+  },
+  {
+    "id": "nlp-06",
+    "query": "what happens if the hidden words are always replaced by the placeholder symbol instead of sometimes left unchanged or swapped for a random word",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/bert.pdf",
+        "pages": [
+          16
+        ]
+      }
+    ],
+    "evidence": "during MLM pre-training (BERT uses 80%, 10%,"
+  },
+  {
+    "id": "nlp-07",
+    "query": "is it better to pick a fresh set of hidden words every time a sequence is fed to the model rather than fixing them once during preprocessing",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/roberta.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "ing where we generate the masking pattern every"
+  },
+  {
+    "id": "nlp-08",
+    "query": "CC-News dataset number of English news articles and crawl date range",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "nlp/roberta.pdf",
+        "pages": [
+          3
+        ]
+      }
+    ],
+    "evidence": "dataset ( Nagel, 2016). The data contains 63"
+  },
+  {
+    "id": "nlp-09",
+    "query": "what rules did they use to strip junk out of the scraped web pages before pretraining",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/t5.pdf",
+        "pages": [
+          6
+        ]
+      }
+    ],
+    "evidence": "• We only retained lines that ended in a terminal punctuation mark (i.e. a period,"
+  },
+  {
+    "id": "nlp-10",
+    "query": "SentencePiece vocabulary size used for T5",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "nlp/t5.pdf",
+        "pages": [
+          12
+        ]
+      }
+    ],
+    "evidence": "(Sennrich et al., 2015; Kudo, 2018). For all experiments, we use a vocabulary of32,000"
+  },
+  {
+    "id": "nlp-11",
+    "query": "for the final scaled-up models, what share of the input was blanked out and how long were the removed chunks on average",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/t5.pdf",
+        "pages": [
+          36
+        ]
+      }
+    ],
+    "evidence": "et al., 2019). Specifically, we use a mean span length of3 and corrupt 15% of the"
+  },
+  {
+    "id": "nlp-12",
+    "query": "when training one model on many tasks at once, how do you stop the huge datasets from drowning out the tiny ones",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "nlp/t5.pdf",
+        "pages": [
+          31,
+          32
+        ]
+      }
+    ],
+    "evidence": "data set sizes is to adjust the “temperature” of the mixing rates. This approach was"
+  },
+  {
+    "id": "nlp-13",
+    "query": "is it bad to cycle through a small pretraining corpus many times instead of using lots of unique text",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "nlp/t5.pdf",
+        "pages": [
+          28
+        ]
+      }
+    ],
+    "evidence": "Table 9: Measuring the effect of repeating data during pre-training. In these experiments,"
+  },
+  {
+    "id": "nlp-14",
+    "query": "what fraction of the training examples for the 175B model were drawn from the filtered web crawl versus books and Wikipedia",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/gpt3.pdf",
+        "pages": [
+          9
+        ]
+      }
+    ],
+    "evidence": "Common Crawl (ﬁltered) 410 billion 60% 0.44"
+  },
+  {
+    "id": "nlp-15",
+    "query": "did benchmark test questions accidentally leak into the giant model's training text, and why wasn't it fixed",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "nlp/gpt3.pdf",
+        "pages": [
+          9,
+          31
+        ]
+      }
+    ],
+    "evidence": "Unfortunately, a bug in the ﬁltering caused us to ignore some overlaps, and due to the cost of training it was not feasible"
+  },
+  {
+    "id": "nlp-16",
+    "query": "human accuracy at detecting GPT-3 175B generated news articles",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "nlp/gpt3.pdf",
+        "pages": [
+          26
+        ]
+      }
+    ],
+    "evidence": "above chance at∼ 52% (see Table 3.12). This indicates that, for news articles that are around 500 words long, GPT-3"
+  },
+  {
+    "id": "nlp-17",
+    "query": "how accurately can the biggest model add or subtract three-digit numbers from just a few examples in the prompt",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/gpt3.pdf",
+        "pages": [
+          22
+        ]
+      }
+    ],
+    "evidence": "98.9% at 2 digit subtraction, 80.2% at 3 digit addition, and 94.2% at 3-digit subtraction. Performance decreases as the"
+  },
+  {
+    "id": "nlp-18",
+    "query": "do these big language models need far more reading than a person does to learn",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "nlp/gpt3.pdf",
+        "pages": [
+          34
+        ]
+      }
+    ],
+    "evidence": "text during pre-training than a human sees in the their lifetime [Lin20]. Improving pre-training sample efﬁciency is"
+  },
+  {
+    "id": "nlp-19",
+    "query": "when stretching a pretrained model to accept much longer inputs, how should the extra position slots be initialized",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "nlp/longformer.pdf",
+        "pages": [
+          6
+        ]
+      }
+    ],
+    "evidence": "position embeddings, we initialize them by copying"
+  },
+  {
+    "id": "nlp-20",
+    "query": "how can a local attention window look farther back without extra computation by leaving gaps between attended tokens",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/longformer.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "the window has gaps of size dilation d (Fig. 2c)."
+  },
+  {
+    "id": "nlp-21",
+    "query": "LED-large arXiv summarization ROUGE-1 ROUGE-2 ROUGE-L with 16K input length",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "nlp/longformer.pdf",
+        "pages": [
+          10
+        ]
+      }
+    ],
+    "evidence": "LED-large (seqlen: 16,384) (ours) 46.63 19.62 41.83"
+  },
+  {
+    "id": "nlp-22",
+    "query": "when the model got math word problems wrong, how many of its written-out reasoning steps were nearly right",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/chain-of-thought.pdf",
+        "pages": [
+          5
+        ]
+      }
+    ],
+    "evidence": "The summary of this analysis is that 46% of the"
+  },
+  {
+    "id": "nlp-23",
+    "query": "equation only prompting ablation results on GSM8K",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "nlp/chain-of-thought.pdf",
+        "pages": [
+          5
+        ]
+      }
+    ],
+    "evidence": "only prompting does not help much for GSM8K, which implies that the semantics of the questions"
+  },
+  {
+    "id": "nlp-24",
+    "query": "does showing step-by-step worked examples in the prompt also help small language models",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "nlp/chain-of-thought.pdf",
+        "pages": [
+          4,
+          5
+        ]
+      }
+    ],
+    "evidence": "impact performance for small models, and only yields performance gains when used with models of"
+  },
+  {
+    "id": "nlp-25",
+    "query": "does it matter which person writes the example reasoning in the prompt",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/chain-of-thought.pdf",
+        "pages": [
+          6,
+          17
+        ]
+      }
+    ],
+    "evidence": "by different annotators. In addition to the results above,"
+  },
+  {
+    "id": "nlp-26",
+    "query": "why was a 6-billion-parameter scorer used to rate outputs instead of a full-size 175B one",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/instructgpt.pdf",
+        "pages": [
+          8
+        ]
+      }
+    ],
+    "evidence": "only use 6B RMs, as this saves a lot of compute, and we found that 175B RM training could be"
+  },
+  {
+    "id": "nlp-27",
+    "query": "inter-annotator agreement rate for training labelers vs held-out labelers",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "nlp/instructgpt.pdf",
+        "pages": [
+          8
+        ]
+      }
+    ],
+    "evidence": "training labelers agree with each-other 72.6± 1.5% of the time, while for held-out labelers this"
+  },
+  {
+    "id": "nlp-28",
+    "query": "after tuning on human preferences my model got worse on standard academic benchmarks, is there a way to avoid that",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "nlp/instructgpt.pdf",
+        "pages": [
+          9,
+          14,
+          3
+        ]
+      }
+    ],
+    "evidence": "We also experiment with mixing the pretraining gradients into the PPO gradients, in order to ﬁx the"
+  },
+  {
+    "id": "nlp-29",
+    "query": "how often does the instruction-following model invent facts not in the input, compared with the original base model",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/instructgpt.pdf",
+        "pages": [
+          3
+        ]
+      }
+    ],
+    "evidence": "InstructGPT models make up information not present in the input about half as often as GPT-3 (a"
+  },
+  {
+    "id": "nlp-30",
+    "query": "I can't afford to save a full copy of a giant model for every customer task, is there a lightweight way to keep many fine-tuned versions",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "nlp/lora.pdf",
+        "pages": [
+          5
+        ]
+      }
+    ],
+    "evidence": "size is reduced by roughly 10,000× (from 350GB to 35MB) 4. This allows us to train with signiﬁ-"
+  },
+  {
+    "id": "nlp-31",
+    "query": "with a fixed budget of trainable parameters, should I adapt just one attention projection or spread them across query and value",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "nlp/lora.pdf",
+        "pages": [
+          10
+        ]
+      }
+    ],
+    "evidence": "while adapting both Wq and Wv yields the best result. This suggests that even a rank of four"
+  },
+  {
+    "id": "nlp-32",
+    "query": "adapter layers inference latency processed sequentially small batch",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "nlp/lora.pdf",
+        "pages": [
+          3
+        ]
+      }
+    ],
+    "evidence": "parallelism to keep the latency low, and adapter layers have to be processed sequentially. This makes"
+  },
+  {
+    "id": "rv-01",
+    "query": "BERT re-ranker fine-tuning on MS MARCO: learning rate warmup steps, weight decay and dropout",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "retrieval/bert-reranking.pdf",
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "evidence": "β2 = 0.999, L2 weight decay of 0.01, learning rate warmup over the ﬁrst 10,000 steps, and linear"
+  },
+  {
+    "id": "rv-02",
+    "query": "how few labelled query-passage examples does a pretrained cross-encoder need before it beats the previous best system on the leaderboard?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "retrieval/bert-reranking.pdf",
+        "pages": [
+          3
+        ]
+      }
+    ],
+    "evidence": "trained on 100k question-passage pairs (less than 0.3% of the MS MARCO training data) is already"
+  },
+  {
+    "id": "rv-03",
+    "query": "exactly how many retrieval chunks did the December 2018 Wikipedia dump produce when cut into 100-word blocks?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "retrieval/dpr.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "which results in 21,015,324 passages in the end."
+  },
+  {
+    "id": "rv-04",
+    "query": "when training a two-tower question/passage retriever, does it help to add tricky wrong passages that share lots of words with the question?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "retrieval/dpr.pdf",
+        "pages": [
+          6
+        ]
+      }
+    ],
+    "evidence": "adding a single BM25 negative passage improves"
+  },
+  {
+    "id": "rv-05",
+    "query": "how long does it take to compute embeddings and build the vector index over 21 million passages compared to a Lucene inverted index?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "retrieval/dpr.pdf",
+        "pages": [
+          7
+        ]
+      }
+    ],
+    "evidence": "on a single server takes 8.5 hours. In comparison,"
+  },
+  {
+    "id": "rv-06",
+    "query": "what is query augmentation with [mask] tokens in ColBERT's query encoder?",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "retrieval/colbert.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "We denote the padding with masked tokens as query augmen-"
+  },
+  {
+    "id": "rv-07",
+    "query": "how much disk space do the per-token document vectors take for MS MARCO, and how much quality is lost if you shrink the dimension and use 2-byte floats?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "retrieval/colbert.pdf",
+        "pages": [
+          9
+        ]
+      }
+    ],
+    "evidence": "stored as 2-byte /f_loats, is only 1% worse in MRR@10 than the most"
+  },
+  {
+    "id": "rv-08",
+    "query": "difference between RAG-Sequence and RAG-Token models",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "retrieval/rag.pdf",
+        "pages": [
+          3
+        ]
+      }
+    ],
+    "evidence": "The second approach, RAG-Token, can predict each target token based"
+  },
+  {
+    "id": "rv-09",
+    "query": "can you update what a retrieval-backed text generator knows about current events just by swapping in a newer Wikipedia snapshot, without retraining?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "retrieval/rag.pdf",
+        "pages": [
+          8,
+          7
+        ]
+      }
+    ],
+    "evidence": "This shows we can update RAG’s world knowledge by simply replacing its non-parametric memory."
+  },
+  {
+    "id": "rv-10",
+    "query": "how much RAM is needed to keep the Wikipedia document vectors in memory for the retrieval-augmented generator, and can it be compressed?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "retrieval/rag.pdf",
+        "pages": [
+          17
+        ]
+      }
+    ],
+    "evidence": "index using FAISS’s compression tools, reducing the CPU memory requirement to 36GB."
+  },
+  {
+    "id": "rv-11",
+    "query": "which type of retrieval model generalized best across the heterogeneous zero-shot benchmark, and on how many of the 18 datasets did it beat BM25?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "retrieval/beir.pdf",
+        "pages": [
+          7
+        ]
+      }
+    ],
+    "evidence": "on almost all (16/18) datasets. It only fails on ArguAna and Touché-2020, two retrieval tasks that"
+  },
+  {
+    "id": "rv-12",
+    "query": "Hole@10 annotation bias on TREC-COVID for dense retrievers like ANCE and TAS-B",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "retrieval/beir.pdf",
+        "pages": [
+          9
+        ]
+      }
+    ],
+    "evidence": "and TAS-B have a much higher Hole@10 of 14.4% and 31.8%, indicating that a large fraction of hits"
+  },
+  {
+    "id": "rv-13",
+    "query": "why would my embedding search engine keep returning really short documents, and does the choice of similarity function matter?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "retrieval/beir.pdf",
+        "pages": [
+          21,
+          7
+        ]
+      }
+    ],
+    "evidence": "uses vectors of unit length, thereby having no notion of the encoded text length. In contrast, for"
+  },
+  {
+    "id": "rv-14",
+    "query": "does the zero-shot information retrieval benchmark include any non-English or cross-lingual datasets?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "retrieval/beir.pdf",
+        "pages": [
+          17
+        ]
+      }
+    ],
+    "evidence": "are currently English. It is worthwhile to add more multilingual datasets [ 2, 77] (in consideration"
+  },
+  {
+    "id": "rv-15",
+    "query": "my CNN's training error gets worse when I stack more layers; is there a fix that doesn't add any extra parameters or compute?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "vision/resnet.pdf",
+        "pages": [
+          3,
+          2
+        ]
+      }
+    ],
+    "evidence": "The shortcut connections in Eqn.(1) introduce neither ex-"
+  },
+  {
+    "id": "rv-16",
+    "query": "what happened when they trained a network with more than a thousand layers on CIFAR-10, and why was its test error worse?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "vision/resnet.pdf",
+        "pages": [
+          8,
+          7
+        ]
+      }
+    ],
+    "evidence": "The testing result of this 1202-layer network"
+  },
+  {
+    "id": "rv-17",
+    "query": "ResNet ImageNet training: SGD mini-batch 256, learning rate 0.1 divided by 10, weight decay 0.0001",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "vision/resnet.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "use SGD with a mini-batch size of 256. The learning rate"
+  },
+  {
+    "id": "rv-18",
+    "query": "when fine-tuning an image transformer at a higher resolution than it was pretrained on, what is done with the learned location embeddings?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "vision/vit.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "2D interpolation of the pre-trained position embeddings, according to their location in the original"
+  },
+  {
+    "id": "rv-19",
+    "query": "ViT positional embedding ablation: 1-D vs 2-D vs relative vs no positional embedding",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "vision/vit.pdf",
+        "pages": [
+          17
+        ]
+      }
+    ],
+    "evidence": "Table 8: Results of the ablation study on positional embeddings with ViT-B/16 model evaluated on"
+  },
+  {
+    "id": "rv-20",
+    "query": "for the same accuracy, do transformer image classifiers actually need less training compute than convolutional ResNets, and by roughly how much?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "vision/vit.pdf",
+        "pages": [
+          8
+        ]
+      }
+    ],
+    "evidence": "ViT uses approximately 2− 4× less compute to attain the same"
+  },
+  {
+    "id": "rv-21",
+    "query": "how can a segmentation network handle huge microscope images that don't fit in GPU memory, and what does it do about pixels at the image edge?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "vision/unet.pdf",
+        "pages": [
+          3
+        ]
+      }
+    ],
+    "evidence": "of the image, the missing context is extrapolated by mirroring the input image."
+  },
+  {
+    "id": "rv-22",
+    "query": "why did the biomedical segmentation network train with only one image per batch and such a high momentum?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "vision/unet.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "reduce the batch to a single image. Accordingly we use a high momentum (0.99)"
+  },
+  {
+    "id": "rv-23",
+    "query": "why does a single-pass grid-based object detector struggle with lots of small objects close together, like a flock of birds?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "vision/yolo.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "box predictions since each grid cell only predicts two boxes"
+  },
+  {
+    "id": "rv-24",
+    "query": "YOLO S×S grid with S=7, B=2 bounding boxes, C=20 classes: final prediction tensor size on PASCAL VOC",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "vision/yolo.pdf",
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "evidence": "Our ﬁnal prediction is a 7× 7× 30 tensor."
+  },
+  {
+    "id": "rv-25",
+    "query": "how many different text templates were averaged together for ImageNet zero-shot classification, and how much did that improve accuracy?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "vision/clip.pdf",
+        "pages": [
+          8
+        ]
+      }
+    ],
+    "evidence": "ensemble 80 different context prompts and this improves"
+  },
+  {
+    "id": "rv-26",
+    "query": "why train an image model to match pictures with their whole caption instead of generating the caption word by word?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "vision/clip.pdf",
+        "pages": [
+          4,
+          3
+        ]
+      }
+    ],
+    "evidence": "and observed a further 4x efﬁciency improvement in the rate"
+  },
+  {
+    "id": "rv-27",
+    "query": "CLIP pretraining hyperparameters: batch size, vocabulary size, weight decay, warm-up iterations, maximum temperature",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "vision/clip.pdf",
+        "pages": [
+          48
+        ]
+      }
+    ],
+    "evidence": "Hyperparameter Value\nBatch size 32768\nV ocabulary size 49408"
+  },
+  {
+    "id": "rv-28",
+    "query": "if you showed the model each of its training images for one second, how long would it take to get through them all?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "vision/clip.pdf",
+        "pages": [
+          20
+        ]
+      }
+    ],
+    "evidence": "it would take 405 years to iterate through the 12.8 billion"
+  },
+  {
+    "id": "rv-29",
+    "query": "how accurate is the image-text model's zero-shot classification on handwritten MNIST digits, and does a simple pixel baseline beat it?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "vision/clip.pdf",
+        "pages": [
+          19
+        ]
+      }
+    ],
+    "evidence": "However, CLIP only achieves 88% accu-\nracy on the handwritten digits of MNIST."
+  },
+  {
+    "id": "rv-30",
+    "query": "diffusion model forward process variance schedule: beta_1 = 1e-4 to beta_T = 0.02 linear, T = 1000",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "vision/ddpm.pdf",
+        "pages": [
+          5
+        ]
+      }
+    ],
+    "evidence": "increasing linearly from β1 = 10−4 to βT = 0.02. These constants were chosen to be small"
+  },
+  {
+    "id": "rv-31",
+    "query": "what moving-average decay rate on the weights and what batch size were used when training the denoising image generator?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "vision/ddpm.pdf",
+        "pages": [
+          15
+        ]
+      }
+    ],
+    "evidence": "We used EMA on model parameters with a decay factor of 0.9999. We did not sweep over"
+  },
+  {
+    "id": "rv-32",
+    "query": "do the partially noised intermediate images in a diffusion sampler already decide things like hair colour, pose or glasses?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "vision/ddpm.pdf",
+        "pages": [
+          15
+        ]
+      }
+    ],
+    "evidence": "However, when the chain is split after more steps, samples share high-level attributes like gender,"
+  },
+  {
+    "id": "ms-01",
+    "query": "What are the recommended default values for the step size, beta1, beta2 and epsilon in Adam?",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "ml-methods/adam.pdf",
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "evidence": "Good default settings for the tested machine learning problems are α = 0.001,"
+  },
+  {
+    "id": "ms-02",
+    "query": "Why would an optimizer that keeps running averages of gradients take overly large steps at the very start of training, and how is that fixed?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "ml-methods/adam.pdf",
+        "pages": [
+          3
+        ]
+      }
+    ],
+    "evidence": "lack of initialisation bias correction would lead to initial steps that are much larger."
+  },
+  {
+    "id": "ms-03",
+    "query": "What autoencoder network was trained when the optimizer paper tested whether removing the bias-correction terms hurts?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "ml-methods/adam.pdf",
+        "pages": [
+          8
+        ]
+      }
+    ],
+    "evidence": "layer with 500 hidden units with softplus nonlinearities and a 50-dimensional spherical Gaussian"
+  },
+  {
+    "id": "ms-04",
+    "query": "batch normalization at inference time: population statistics instead of mini-batch mean and variance",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "ml-methods/batch-norm.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "using the population, rather than mini-batch, statistics."
+  },
+  {
+    "id": "ms-05",
+    "query": "If I normalize the activations inside my network, can I get away without dropout?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "ml-methods/batch-norm.pdf",
+        "pages": [
+          6,
+          5
+        ]
+      }
+    ],
+    "evidence": "Remove Dropout. As described in Sec. 3.4, Batch Nor-"
+  },
+  {
+    "id": "ms-06",
+    "query": "DQN frame skipping k value for Space Invaders lasers",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "ml-methods/dqn.pdf",
+        "pages": [
+          6
+        ]
+      }
+    ],
+    "evidence": "We used k = 3 to make the lasers visible and"
+  },
+  {
+    "id": "ms-07",
+    "query": "Why would an Atari-playing agent store its past moves and learn from random old ones instead of the latest step?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "ml-methods/dqn.pdf",
+        "pages": [
+          5,
+          4
+        ]
+      }
+    ],
+    "evidence": "between the samples; randomizing the samples breaks these correlations and therefore reduces the"
+  },
+  {
+    "id": "ms-08",
+    "query": "Early in training the fake samples are easy to reject and the generator barely learns; what change to its objective gives it a stronger learning signal?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "ml-methods/gan.pdf",
+        "pages": [
+          3
+        ]
+      }
+    ],
+    "evidence": "log(1−D(G(z))) we can trainG to maximize logD(G(z)). This objective function results in the"
+  },
+  {
+    "id": "ms-09",
+    "query": "what goes wrong if the image generator keeps producing the same output for lots of different random inputs",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "ml-methods/gan.pdf",
+        "pages": [
+          7
+        ]
+      }
+    ],
+    "evidence": "without updatingD, in order to avoid “the Helvetica scenario” in whichG collapses too many values"
+  },
+  {
+    "id": "ms-10",
+    "query": "PPO hyperparameters for Atari: horizon, number of epochs, clipping parameter, entropy coefficient",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "ml-methods/ppo.pdf",
+        "pages": [
+          10
+        ]
+      }
+    ],
+    "evidence": "Table 5: PPO hyperparameters used in Atari experiments. α is linearly annealed from 1 to 0 over the course"
+  },
+  {
+    "id": "ms-11",
+    "query": "Which cutoff on the ratio between new and old action probabilities scored best on the simulated robot tasks, and how did the penalty-based variants compare?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "ml-methods/ppo.pdf",
+        "pages": [
+          6
+        ]
+      }
+    ],
+    "evidence": "Table 1: Results from continuous control benchmark. Average normalized scores (over 21 runs of the"
+  },
+  {
+    "id": "ms-12",
+    "query": "how do you backpropagate through a random sampling step when training a generative model with hidden codes",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "ml-methods/vae.pdf",
+        "pages": [
+          4,
+          5
+        ]
+      }
+    ],
+    "evidence": "random variable z as a deterministic variable z = gφ(ϵ, x), where ϵ is an auxiliary variable with"
+  },
+  {
+    "id": "ms-13",
+    "query": "number of hidden units for MNIST and Frey Face in the AEVB vs wake-sleep experiments",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "ml-methods/vae.pdf",
+        "pages": [
+          7
+        ]
+      }
+    ],
+    "evidence": "(a.k.a. recognition models) having 500 hidden units in case of MNIST, and 200 hidden units in case"
+  },
+  {
+    "id": "ms-14",
+    "query": "Which LLM was used to classify the energy newspaper articles for inflation pressure?",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "science/energy-news-inflation.pdf",
+        "pages": [
+          9
+        ]
+      }
+    ],
+    "evidence": "prompt and classify each article separately with the same LLM, Llama-3.3-70B-Instruct-"
+  },
+  {
+    "id": "ms-15",
+    "query": "Why did the author have the language model output word categories rather than numeric scores for each article?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "science/energy-news-inflation.pdf",
+        "pages": [
+          10
+        ]
+      }
+    ],
+    "evidence": "tent with the model’s own explanation. Requesting qualitative labels instead led to consistent classifications"
+  },
+  {
+    "id": "ms-16",
+    "query": "Which newspapers account for most of the collection of energy price articles?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "science/energy-news-inflation.pdf",
+        "pages": [
+          9
+        ]
+      }
+    ],
+    "evidence": "terms. TheFinancial TimesandThe Wall Street Journalaccount for more than three-"
+  },
+  {
+    "id": "ms-17",
+    "query": "do people react more to news about their power bills or about petrol prices when forming inflation expectations",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "science/energy-news-inflation.pdf",
+        "pages": [
+          34,
+          33
+        ]
+      }
+    ],
+    "evidence": "sponses of both households and firms, at 0.12 and 0.07 standard deviations, respectively.24"
+  },
+  {
+    "id": "ms-18",
+    "query": "Is the effect of energy media coverage on prices just the same as a jump in crude prices, or does it differ for underlying inflation?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "science/energy-news-inflation.pdf",
+        "pages": [
+          25
+        ]
+      }
+    ],
+    "evidence": "smaller oil price increase but a more pronounced core inflation response. The median"
+  },
+  {
+    "id": "ms-19",
+    "query": "LSTR model MAE and RMSE compared with LEAR, LEAR-F and DNN benchmarks",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "science/electricity-price-forecasting.pdf",
+        "pages": [
+          14,
+          16
+        ]
+      }
+    ],
+    "evidence": "model scores within1.44MAE points of the best benchmark in all three test years."
+  },
+  {
+    "id": "ms-20",
+    "query": "does the price of gas still matter for power prices when there's plenty of wind and sun?",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "science/electricity-price-forecasting.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "economically implausible regime, as the gas price should not have any effect on the electricity price"
+  },
+  {
+    "id": "ms-21",
+    "query": "Which years were held out to evaluate the German power price model, and how was the training window set up?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "science/electricity-price-forecasting.pdf",
+        "pages": [
+          5
+        ]
+      }
+    ],
+    "evidence": "window approach and test the models on the years 2023, 2024 and 2025, with the years before the"
+  },
+  {
+    "id": "ms-22",
+    "query": "What share of hours fell into the high-demand-on-conventional-plants state versus the renewables-dominated state during the evaluation years?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "science/electricity-price-forecasting.pdf",
+        "pages": [
+          17
+        ]
+      }
+    ],
+    "evidence": "test years. In the test years, the distribution of the regimes is almost stable at around40%base"
+  },
+  {
+    "id": "ms-23",
+    "query": "basic reproduction number R0 of the age/activity model versus the age-only model for France",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "science/epidemic-contact-matrices.pdf",
+        "pages": [
+          9
+        ]
+      }
+    ],
+    "evidence": "the fact that the heterogeneous model has higherR 0 (R0 = 1.85, 95% CI [1.76-1.96]) than the homogeneous"
+  },
+  {
+    "id": "ms-24",
+    "query": "How many people need to be surveyed to estimate how much individuals differ in sociability with reasonable precision?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "science/epidemic-contact-matrices.pdf",
+        "pages": [
+          10,
+          13
+        ]
+      }
+    ],
+    "evidence": "has a width of 0.16 with 100 participants, falling to below 0.1 with 300 participants and to 0.05 with 1,000"
+  },
+  {
+    "id": "ms-25",
+    "query": "can I just turn up the transmission rate in an age-based outbreak model to make up for some people being far more social than others",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "science/epidemic-contact-matrices.pdf",
+        "pages": [
+          9,
+          12
+        ]
+      }
+    ],
+    "evidence": "too high compared to the age-activity model, so this procedure risks overestimating the potential size of the"
+  },
+  {
+    "id": "ms-26",
+    "query": "How much of the variation in the number of people someone meets is just day-to-day fluctuation for the same person?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "science/epidemic-contact-matrices.pdf",
+        "pages": [
+          7,
+          1
+        ]
+      }
+    ],
+    "evidence": "contact survey data. More than half of the variance in daily contacts (53% in France and 63% in Hong"
+  },
+  {
+    "id": "ms-27",
+    "query": "Taylor's law exponent in the simulations of interspecies taxis",
+    "kind": "keyword",
+    "answers": [
+      {
+        "document": "science/interspecies-taxis.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "ues, and is typically between 1.3 and 1.7 (SM)."
+  },
+  {
+    "id": "ms-28",
+    "query": "How do weakly competing species manage to survive when species chase and avoid each other in space?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "science/interspecies-taxis.pdf",
+        "pages": [
+          5
+        ]
+      }
+    ],
+    "evidence": "and they are repelled by clusters (Fig. 4d). What allows"
+  },
+  {
+    "id": "ms-29",
+    "query": "How was the true orbital period pinned down when only two transits years apart were known and several periods fit?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "science/transiting-brown-dwarfs.pdf",
+        "pages": [
+          3
+        ]
+      }
+    ],
+    "evidence": "the observed mid-transit time to within 6.2 min. The three observed"
+  },
+  {
+    "id": "ms-30",
+    "query": "is there anything strange about how elongated the orbits of the widest known transiting brown dwarfs are",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "science/transiting-brown-dwarfs.pdf",
+        "pages": [
+          5
+        ]
+      }
+    ],
+    "evidence": "(Figure3).Curiously,allfiveofthesecompanionshaveorbitaleccen-"
+  },
+  {
+    "id": "ms-31",
+    "query": "how can you confirm a planet around a hot, fast-spinning star when the Doppler method doesn't work",
+    "kind": "vague",
+    "answers": [
+      {
+        "document": "science/gaia-cold-jupiters.pdf",
+        "pages": [
+          2,
+          1
+        ]
+      }
+    ],
+    "evidence": "herent pulsations can serve as clocks that allow the star’s"
+  },
+  {
+    "id": "ms-32",
+    "query": "What fraction of the astrometric planet candidates turned out to be pairs of similar stars rather than planets?",
+    "kind": "paraphrase",
+    "answers": [
+      {
+        "document": "science/gaia-cold-jupiters.pdf",
+        "pages": [
+          7,
+          1
+        ]
+      }
+    ],
+    "evidence": "count for 9.6% of the timing sample and 2.8% of the"
+  }
+]

@@ -6,19 +6,24 @@ import re
 import stat
 import threading
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .extract import extract_pages
-from .index import PageIndex, make_excerpt, tokenize
+from .extract import extract
+from .index import Hit, KeywordIndex, make_excerpt, query_terms, tokenize
 from .settings import Settings
+from .text import TEXT_VERSION, Passage, clean_pages, document_title, make_passages
+from .vectors import Embedder, Reranker, VectorIndex, semantic_available
 
 logger = logging.getLogger(__name__)
 
 MANIFEST_VERSION = 1
+# Re-ranker logit below which the best passage is very likely unrelated; set from benchmark and off-topic queries.
+WEAK_MATCH_SCORE = -5.0
 COLLECTION_FILE = "collection.json"
 _SAVE_EVERY = 20
 
@@ -43,47 +48,111 @@ class TextStore:
 
     def __init__(self, directory: Path) -> None:
         self._directory = directory
-        self.load = lru_cache(maxsize=64)(self._read)
+        self._read = lru_cache(maxsize=64)(self._read_file)
+
+    def load(self, sha256: str) -> tuple[str, ...]:
+        return self._read(sha256)[0]
 
     def has(self, sha256: str) -> bool:
         return self._path(sha256).is_file()
 
-    def save(self, sha256: str, pages: list[str]) -> None:
-        _write_json(self._path(sha256), {"pages": pages})
+    def save(self, sha256: str, pages: list[str], title: str = "") -> None:
+        _write_json(self._path(sha256), {"pages": pages, "title": title})
 
-    def _read(self, sha256: str) -> tuple[str, ...]:
-        return tuple(json.loads(self._path(sha256).read_text(encoding="utf-8"))["pages"])
+    def title(self, sha256: str) -> str:
+        return self._read(sha256)[1]
+
+    def _read_file(self, sha256: str) -> tuple[tuple[str, ...], str]:
+        data = json.loads(self._path(sha256).read_text(encoding="utf-8"))
+        return tuple(data["pages"]), data.get("title", "")
 
     def _path(self, sha256: str) -> Path:
         return self._directory / sha256[:2] / f"{sha256}.json"
 
 
+class VectorStore:
+    """Passage vectors per PDF hash, stored as .npy files for one model and passage configuration."""
+
+    def __init__(self, directory: Path) -> None:
+        self._directory = directory
+
+    def load(self, sha256: str) -> Any:
+        import numpy as np
+
+        try:
+            return np.load(self._path(sha256), allow_pickle=False)
+        except (OSError, ValueError):
+            return None
+
+    def save(self, sha256: str, vectors: Any) -> None:
+        import numpy as np
+
+        path = self._path(sha256)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        with open(temporary, "wb") as handle:
+            np.save(handle, vectors, allow_pickle=False)
+        os.replace(temporary, path)
+
+    def _path(self, sha256: str) -> Path:
+        return self._directory / sha256[:2] / f"{sha256}.npy"
+
+
+class Engine:
+    """Shared services for every collection: caches, the indexing thread, and the optional models."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        self.store = TextStore(settings.cache_dir / "text")
+        self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="indexer")
+        self.stopping = threading.Event()
+        self.passages = lru_cache(maxsize=128)(self._build_passages)
+
+        wanted = settings.search_mode != "keyword"
+        available = semantic_available()
+        if settings.search_mode == "hybrid" and not available:
+            logger.warning("Search by meaning needs the 'semantic' extra (fastembed); using keyword search only")
+        model_dir = settings.model_dir or settings.cache_dir / "models"
+        self.embedder = Embedder(settings.embedding_model, model_dir) if wanted and available else None
+        self.reranker = Reranker(settings.rerank_model, model_dir) if self.embedder and settings.rerank_model else None
+        flags = ("x" if settings.passage_cross_pages else "") + ("c" if settings.passage_context else "")
+        variant = f"p{settings.passage_words}-{settings.passage_overlap}{flags}-t{TEXT_VERSION}"
+        self.vectors = VectorStore(settings.cache_dir / "vectors" / _slug(settings.embedding_model) / variant)
+
+    def disable_semantic(self, reason: object) -> None:
+        if self.embedder is not None:
+            logger.error("Search by meaning is unavailable (%s); using keyword search only", reason)
+            self.embedder = None
+            self.reranker = None
+
+    def _build_passages(self, sha256: str) -> tuple[Passage, ...]:
+        pages = clean_pages(self.store.load(sha256))
+        settings = self.settings
+        context = document_title(self.store.title(sha256), pages) if settings.passage_context else ""
+        return tuple(
+            make_passages(
+                pages, settings.passage_words, settings.passage_overlap, settings.passage_cross_pages, context
+            )
+        )
+
+
 class Collection:
-    def __init__(
-        self,
-        name: str,
-        path: Path,
-        recursive: bool,
-        settings: Settings,
-        store: TextStore,
-        executor: ThreadPoolExecutor,
-        stopping: threading.Event,
-    ) -> None:
+    def __init__(self, name: str, path: Path, recursive: bool, engine: Engine) -> None:
         self.name = name
         self.path = path
         self.recursive = recursive
-        self._settings = settings
-        self._store = store
-        self._executor = executor
-        self._stopping = stopping
+        self._engine = engine
+        self._settings = engine.settings
+        self._store = engine.store
         key = hashlib.sha256(f"{path.resolve()}|{recursive}".encode()).hexdigest()[:12]
-        self._manifest_path = settings.cache_dir / "collections" / f"{_slug(name)}-{key}" / "manifest.json"
+        self._manifest_path = self._settings.cache_dir / "collections" / f"{_slug(name)}-{key}" / "manifest.json"
         self.description = ""
         self._boosted_terms: frozenset[str] = frozenset()
         self._read_collection_file()
 
         self._lock = threading.Lock()
-        self._index = PageIndex()
+        self._index = KeywordIndex()
+        self._vectors = VectorIndex() if engine.embedder else None
         self._records = self._load_manifest()
         self._indexed: set[str] = set()
         self._running = False
@@ -91,6 +160,7 @@ class Collection:
         self._idle = threading.Event()
         self._idle.set()
         self._progress = (0, 0)
+        self._embed_progress = (0, 0)
 
     def request_sync(self) -> None:
         with self._lock:
@@ -99,7 +169,7 @@ class Collection:
                 return
             self._running = True
             self._idle.clear()
-        self._executor.submit(self._run)
+        self._engine.executor.submit(self._run)
 
     def wait_idle(self, timeout: float | None) -> bool:
         return self._idle.wait(timeout)
@@ -109,17 +179,29 @@ class Collection:
         with self._lock:
             return self._running and self._progress[0] < self._progress[1]
 
+    @property
+    def embedding(self) -> bool:
+        with self._lock:
+            return self._running and self._embed_progress[0] < self._embed_progress[1]
+
     def summary(self) -> dict[str, Any]:
         with self._lock:
             records = list(self._records.values())
             done, total = self._progress
+            embedded, to_embed = self._embed_progress
             running = self._running
+        if running and done < total:
+            status = f"indexing ({done}/{total} files)"
+        elif running and embedded < to_embed and self._engine.embedder:
+            status = f"ready for keyword search; adding search by meaning ({embedded}/{to_embed} documents)"
+        else:
+            status = "ready"
         summary: dict[str, Any] = {
             "name": self.name,
             "description": self.description,
             "documents": sum(1 for r in records if r.status == "ok"),
             "pages": sum(r.pages for r in records if r.status == "ok"),
-            "status": f"indexing ({done}/{total} files)" if running and done < total else "ready",
+            "status": status,
         }
         skipped = sum(1 for r in records if r.status != "ok")
         if skipped:
@@ -144,27 +226,23 @@ class Collection:
             listing.append(entry)
         return listing
 
-    def search(self, query: str, limit: int) -> list[dict[str, Any]]:
+    def keyword_hits(self, query: str, limit: int) -> list[Hit]:
         with self._lock:
-            hits = self._index.search(query, limit, self._boosted_terms)
-            hashes = {hit.doc_id: self._records[hit.doc_id].sha256 for hit in hits if hit.doc_id in self._records}
-        results = []
-        for hit in hits:
-            sha256 = hashes.get(hit.doc_id)
-            if sha256 is None:
-                continue
-            pages = self._store.load(sha256)
-            text = pages[hit.page - 1] if hit.page <= len(pages) else ""
-            results.append(
-                {
-                    "collection": self.name,
-                    "document": hit.doc_id,
-                    "page": hit.page,
-                    "score": round(hit.score, 3),
-                    "excerpt": make_excerpt(text, hit.terms, self._settings.context_chars),
-                }
-            )
-        return results
+            return self._index.search(query, limit, self._boosted_terms)
+
+    def vector_hits(self, query_vector: Any, limit: int) -> list[tuple[str, int, float]]:
+        if self._vectors is None:
+            return []
+        with self._lock:
+            return self._vectors.search(query_vector, limit)
+
+    def passage(self, doc_id: str, unit: int) -> Passage | None:
+        with self._lock:
+            record = self._records.get(doc_id)
+        if record is None or record.sha256 is None or record.status != "ok":
+            return None
+        passages = self._engine.passages(record.sha256)
+        return passages[unit] if unit < len(passages) else None
 
     def resolve_document(self, name: str) -> str:
         with self._lock:
@@ -204,7 +282,7 @@ class Collection:
             except Exception:
                 logger.exception("Indexing collection '%s' failed", self.name)
             with self._lock:
-                if not self._dirty or self._stopping.is_set():
+                if not self._dirty or self._engine.stopping.is_set():
                     self._running = False
                     self._idle.set()
                     return
@@ -217,6 +295,8 @@ class Collection:
             removed = [doc_id for doc_id in self._records if doc_id not in files]
             for doc_id in removed:
                 self._index.remove_document(doc_id)
+                if self._vectors is not None:
+                    self._vectors.remove_document(doc_id)
                 del self._records[doc_id]
                 self._indexed.discard(doc_id)
             todo = [doc_id for doc_id, (_, st) in files.items() if self._needs_work(doc_id, st)]
@@ -225,15 +305,15 @@ class Collection:
             logger.info("Collection '%s': indexing %d file(s)", self.name, len(todo))
 
         for count, doc_id in enumerate(todo, start=1):
-            if self._stopping.is_set():
+            if self._engine.stopping.is_set():
                 break
             path, st = files[doc_id]
-            record, pages = self._prepare(doc_id, path, st)
+            record, _ = self._prepare(doc_id, path, st)
+            passages = self._engine.passages(record.sha256) if record.status == "ok" and record.sha256 else ()
             with self._lock:
-                if pages:
-                    self._index.add_document(doc_id, list(pages))
-                else:
-                    self._index.remove_document(doc_id)
+                self._index.add_document(doc_id, [passage.indexed_text for passage in passages])
+                if self._vectors is not None:
+                    self._vectors.remove_document(doc_id)
                 self._records[doc_id] = record
                 self._indexed.add(doc_id)
                 self._progress = (count, len(todo))
@@ -242,6 +322,38 @@ class Collection:
 
         if todo or removed:
             self._save_manifest()
+        self._embed_missing()
+
+    def _embed_missing(self) -> None:
+        if self._vectors is None or self._engine.embedder is None:
+            return
+        with self._lock:
+            pending = [
+                (doc_id, record.sha256)
+                for doc_id, record in self._records.items()
+                if record.status == "ok" and record.sha256 and doc_id not in self._vectors
+            ]
+            self._embed_progress = (0, len(pending))
+        if pending:
+            logger.info("Collection '%s': adding search by meaning for %d document(s)", self.name, len(pending))
+        for count, (doc_id, sha256) in enumerate(pending, start=1):
+            embedder = self._engine.embedder
+            if self._engine.stopping.is_set() or embedder is None:
+                break
+            vectors = self._engine.vectors.load(sha256)
+            if vectors is None:
+                try:
+                    passages = self._engine.passages(sha256)
+                    vectors = embedder.passages([passage.indexed_text for passage in passages])
+                except Exception as exc:
+                    self._engine.disable_semantic(exc)
+                    break
+                self._engine.vectors.save(sha256, vectors)
+            with self._lock:
+                record = self._records.get(doc_id)
+                if record is not None and record.sha256 == sha256:
+                    self._vectors.add_document(doc_id, vectors)
+                self._embed_progress = (count, len(pending))
 
     def _needs_work(self, doc_id: str, st: os.stat_result) -> bool:
         record = self._records.get(doc_id)
@@ -270,14 +382,14 @@ class Collection:
         if not self._store.has(sha256):
             logger.info("Extracting text from %s/%s", self.name, doc_id)
             try:
-                extracted = extract_pages(path)
+                extracted, title = extract(path)
             except Exception as exc:
                 logger.warning("Could not read %s/%s: %s", self.name, doc_id, exc)
                 return (
                     DocumentRecord(st.st_size, st.st_mtime_ns, "error", sha256=sha256, error=f"Could not read PDF: {exc}"),
                     (),
                 )
-            self._store.save(sha256, extracted)
+            self._store.save(sha256, extracted, title)
         pages = self._store.load(sha256)
         record = DocumentRecord(st.st_size, st.st_mtime_ns, "ok", sha256, len(pages), sum(map(len, pages)))
         return record, pages
@@ -349,9 +461,7 @@ class Library:
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
-        self._store = TextStore(settings.cache_dir / "text")
-        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="indexer")
-        self._stopping = threading.Event()
+        self._engine = Engine(settings)
         self._collections: dict[str, Collection] = {}
         self._lock = threading.Lock()
         self._last_refresh: float | None = None
@@ -385,6 +495,92 @@ class Library:
         with self._lock:
             return [self._collections[name] for name in sorted(self._collections, key=str.casefold)]
 
+    @property
+    def semantic(self) -> bool:
+        return self._engine.embedder is not None
+
+    def weak_match(self, results: list[dict[str, Any]]) -> bool:
+        """True when the re-ranker judged even the best result unrelated to the query."""
+        return self._engine.reranker is not None and bool(results) and results[0]["score"] < WEAK_MATCH_SCORE
+
+    def search(self, query: str, collections: list[Collection], limit: int) -> list[dict[str, Any]]:
+        """Rank passages across collections by fusing keyword and meaning-based rankings, then pick distinct pages."""
+        settings = self.settings
+        pool = max(50, 5 * limit)
+        candidates: dict[tuple[str, str, int], tuple[Collection, str, int]] = {}
+        fused: dict[tuple[str, str, int], float] = {}
+
+        def add_ranking(ranking: list[tuple[float, Collection, str, int]], weight: float) -> None:
+            ranking.sort(key=lambda item: item[0], reverse=True)
+            for rank, (_, collection, doc_id, unit) in enumerate(ranking[:pool]):
+                key = (collection.name, doc_id, unit)
+                candidates[key] = (collection, doc_id, unit)
+                fused[key] = fused.get(key, 0.0) + weight / (settings.rrf_k + rank + 1)
+
+        add_ranking(
+            [(hit.score, c, hit.doc_id, hit.unit) for c in collections for hit in c.keyword_hits(query, pool)],
+            settings.keyword_weight,
+        )
+        embedder = self._engine.embedder
+        if embedder is not None:
+            try:
+                query_vector = embedder.query(query)
+            except Exception as exc:
+                self._engine.disable_semantic(exc)
+            else:
+                add_ranking(
+                    [(score, c, doc_id, unit) for c in collections for doc_id, unit, score in c.vector_hits(query_vector, pool)],
+                    settings.vector_weight,
+                )
+
+        ordered = sorted(fused, key=fused.__getitem__, reverse=True)
+        scores = dict(fused)
+        reranker = self._engine.reranker
+        if reranker is not None and ordered:
+            head = [key for key in ordered[: settings.rerank_pool] if self._passage(candidates[key])]
+            try:
+                rescored = reranker.scores(query, [self._passage(candidates[key]).indexed_text for key in head])
+            except Exception as exc:
+                logger.error("Re-ranking is unavailable (%s); using the fused ranking", exc)
+                self._engine.reranker = None
+            else:
+                scores.update(zip(head, rescored))
+                head.sort(key=scores.__getitem__, reverse=True)
+                ordered = head + [key for key in ordered if key not in set(head)]
+
+        terms = set(query_terms(query))
+        results: list[dict[str, Any]] = []
+        seen_pages: set[tuple[str, str, int]] = set()
+        per_document: Counter[tuple[str, str]] = Counter()
+        for key in ordered:
+            collection, doc_id, unit = candidates[key]
+            passage = self._passage(candidates[key])
+            if passage is None:
+                continue
+            page_key = (collection.name, doc_id, passage.page_start)
+            if page_key in seen_pages or per_document[(collection.name, doc_id)] >= settings.max_per_document:
+                continue
+            seen_pages.add(page_key)
+            per_document[(collection.name, doc_id)] += 1
+            result: dict[str, Any] = {
+                "collection": collection.name,
+                "document": doc_id,
+                "page": passage.page_start,
+                "score": round(scores[key], 4),
+                "excerpt": make_excerpt(passage.text, terms, settings.context_chars),
+            }
+            if passage.page_end != passage.page_start:
+                result["end_page"] = passage.page_end
+            results.append(result)
+            if len(results) == limit:
+                break
+        return results
+
+    @staticmethod
+    def _passage(candidate: tuple[Collection, str, int]) -> Passage | None:
+        collection, doc_id, unit = candidate
+        return collection.passage(doc_id, unit)
+
     def get(self, name: str) -> Collection:
         with self._lock:
             collections = dict(self._collections)
@@ -397,8 +593,8 @@ class Library:
         raise LookupFailed(f"No collection named '{name}'. Available collections: {available}.")
 
     def close(self) -> None:
-        self._stopping.set()
-        self._executor.shutdown(wait=False, cancel_futures=True)
+        self._engine.stopping.set()
+        self._engine.executor.shutdown(wait=False, cancel_futures=True)
 
     def _update_collections(self) -> None:
         found = self._discover()
@@ -407,9 +603,7 @@ class Library:
                 del self._collections[name]
         for name, (path, recursive) in found.items():
             if name not in self._collections:
-                self._collections[name] = Collection(
-                    name, path, recursive, self.settings, self._store, self._executor, self._stopping
-                )
+                self._collections[name] = Collection(name, path, recursive, self._engine)
 
     def _discover(self) -> dict[str, tuple[Path, bool]]:
         root = self.settings.root

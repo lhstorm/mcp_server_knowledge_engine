@@ -1,0 +1,165 @@
+{
+  "description": "Benchmark corpus: arXiv papers grouped into collections. Versions are pinned so page numbers in questions.json stay valid.",
+  "documents": [
+    {
+      "collection": "nlp",
+      "file": "attention-is-all-you-need.pdf",
+      "arxiv": "1706.03762v7"
+    },
+    {
+      "collection": "nlp",
+      "file": "bert.pdf",
+      "arxiv": "1810.04805v2"
+    },
+    {
+      "collection": "nlp",
+      "file": "roberta.pdf",
+      "arxiv": "1907.11692v1"
+    },
+    {
+      "collection": "nlp",
+      "file": "t5.pdf",
+      "arxiv": "1910.10683v4"
+    },
+    {
+      "collection": "nlp",
+      "file": "gpt3.pdf",
+      "arxiv": "2005.14165v4"
+    },
+    {
+      "collection": "nlp",
+      "file": "longformer.pdf",
+      "arxiv": "2004.05150v2"
+    },
+    {
+      "collection": "nlp",
+      "file": "chain-of-thought.pdf",
+      "arxiv": "2201.11903v6"
+    },
+    {
+      "collection": "nlp",
+      "file": "instructgpt.pdf",
+      "arxiv": "2203.02155v1"
+    },
+    {
+      "collection": "nlp",
+      "file": "lora.pdf",
+      "arxiv": "2106.09685v2"
+    },
+    {
+      "collection": "retrieval",
+      "file": "rag.pdf",
+      "arxiv": "2005.11401v4"
+    },
+    {
+      "collection": "retrieval",
+      "file": "dpr.pdf",
+      "arxiv": "2004.04906v3"
+    },
+    {
+      "collection": "retrieval",
+      "file": "colbert.pdf",
+      "arxiv": "2004.12832v2"
+    },
+    {
+      "collection": "retrieval",
+      "file": "beir.pdf",
+      "arxiv": "2104.08663v4"
+    },
+    {
+      "collection": "retrieval",
+      "file": "bert-reranking.pdf",
+      "arxiv": "1901.04085v5"
+    },
+    {
+      "collection": "vision",
+      "file": "resnet.pdf",
+      "arxiv": "1512.03385v1"
+    },
+    {
+      "collection": "vision",
+      "file": "vit.pdf",
+      "arxiv": "2010.11929v2"
+    },
+    {
+      "collection": "vision",
+      "file": "unet.pdf",
+      "arxiv": "1505.04597v1"
+    },
+    {
+      "collection": "vision",
+      "file": "yolo.pdf",
+      "arxiv": "1506.02640v5"
+    },
+    {
+      "collection": "vision",
+      "file": "clip.pdf",
+      "arxiv": "2103.00020v1"
+    },
+    {
+      "collection": "vision",
+      "file": "ddpm.pdf",
+      "arxiv": "2006.11239v2"
+    },
+    {
+      "collection": "ml-methods",
+      "file": "adam.pdf",
+      "arxiv": "1412.6980v9"
+    },
+    {
+      "collection": "ml-methods",
+      "file": "batch-norm.pdf",
+      "arxiv": "1502.03167v3"
+    },
+    {
+      "collection": "ml-methods",
+      "file": "gan.pdf",
+      "arxiv": "1406.2661v1"
+    },
+    {
+      "collection": "ml-methods",
+      "file": "vae.pdf",
+      "arxiv": "1312.6114v11"
+    },
+    {
+      "collection": "ml-methods",
+      "file": "ppo.pdf",
+      "arxiv": "1707.06347v2"
+    },
+    {
+      "collection": "ml-methods",
+      "file": "dqn.pdf",
+      "arxiv": "1312.5602v1"
+    },
+    {
+      "collection": "science",
+      "file": "epidemic-contact-matrices.pdf",
+      "arxiv": "2612.37596v1"
+    },
+    {
+      "collection": "science",
+      "file": "interspecies-taxis.pdf",
+      "arxiv": "2612.35282v1"
+    },
+    {
+      "collection": "science",
+      "file": "energy-news-inflation.pdf",
+      "arxiv": "2612.37441v1"
+    },
+    {
+      "collection": "science",
+      "file": "electricity-price-forecasting.pdf",
+      "arxiv": "2612.37459v1"
+    },
+    {
+      "collection": "science",
+      "file": "transiting-brown-dwarfs.pdf",
+      "arxiv": "2612.37751v1"
+    },
+    {
+      "collection": "science",
+      "file": "gaia-cold-jupiters.pdf",
+      "arxiv": "2612.37695v1"
+    }
+  ]
+}

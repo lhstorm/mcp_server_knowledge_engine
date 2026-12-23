@@ -35,7 +35,10 @@ def docker(*args: str) -> str:
 async def exercise(image: str, root: Path, volume: str) -> None:
     params = StdioServerParameters(
         command="docker",
-        args=["run", "-i", "--rm", "-v", f"{root}:/knowledge:ro", "-v", f"{volume}:/cache", image],
+        args=[
+            "run", "-i", "--rm", "--network", "none",
+            "-v", f"{root}:/knowledge:ro", "-v", f"{volume}:/cache", image,
+        ],
     )
     async with Client(params) as client:
         tools = [tool.name for tool in (await client.list_tools()).tools]
@@ -51,7 +54,11 @@ async def exercise(image: str, root: Path, volume: str) -> None:
         assert [(c["name"], c["documents"], c["pages"]) for c in collections] == [("manuals", 1, 2)], collections
 
         results = json.loads(await call("search", query="termination notice"))["results"]
-        assert [(r["document"], r["page"]) for r in results] == [("guide.pdf", 2)], results
+        assert (results[0]["document"], results[0]["page"]) == ("guide.pdf", 2), results
+
+        # No word in this question appears in the document, so only search by meaning can find the page.
+        results = json.loads(await call("search", query="how do I get out of the deal early?"))["results"]
+        assert results and (results[0]["document"], results[0]["page"]) == ("guide.pdf", 2), results
 
         documents = json.loads(await call("list_documents", collection="manuals"))["documents"]
         assert [d["document"] for d in documents] == ["guide.pdf"], documents
@@ -75,7 +82,7 @@ def main(image: str) -> None:
             anyio.run(exercise, image, root, volume)
         finally:
             subprocess.run(["docker", "volume", "rm", "-f", volume], capture_output=True)
-    print(f"Smoke test passed for {image} (runs as uid {user}, cache persisted across runs)")
+    print(f"Smoke test passed for {image} (uid {user}, no network, search by meaning works, cache persisted)")
 
 
 if __name__ == "__main__":

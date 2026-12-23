@@ -20,11 +20,19 @@ jobs:
           - { os: ubuntu-latest, python: "3.13" }
           - { os: macos-latest, python: "3.13" }
           - { os: windows-latest, python: "3.13" }
+    env:
+      KNOWLEDGE_TEST_MODELS: "1"
+      KNOWLEDGE_TEST_MODEL_DIR: ${{ github.workspace }}/.models
+      HF_HUB_DISABLE_PROGRESS_BARS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - uses: actions/cache@v4
+        with:
+          path: .models
+          key: models-${{ runner.os }}-${{ hashFiles('src/mcp_knowledge_engine/settings.py') }}
       - run: pip install -e ".[dev]"
       - run: pytest
 

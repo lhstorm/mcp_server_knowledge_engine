@@ -26,6 +26,11 @@ def write_collection_file(folder: Path, **fields: object) -> None:
     (folder / "collection.json").write_text(json.dumps(fields), encoding="utf-8")
 
 
+@pytest.fixture(autouse=True)
+def keyword_search_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("KNOWLEDGE_SEARCH_MODE", "keyword")
+
+
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
     path = tmp_path / "knowledge"
@@ -38,7 +43,13 @@ def make_library(tmp_path: Path, root: Path) -> Iterator[Callable[..., Library]]
     libraries: list[Library] = []
 
     def factory(**overrides: object) -> Library:
-        options = {"root": root, "cache_dir": tmp_path / "cache", "rescan_interval": 0.0, "wait_seconds": 30.0}
+        options = {
+            "root": root,
+            "cache_dir": tmp_path / "cache",
+            "rescan_interval": 0.0,
+            "wait_seconds": 30.0,
+            "search_mode": "keyword",
+        }
         options.update(overrides)
         library = Library(Settings(**options))
         libraries.append(library)
