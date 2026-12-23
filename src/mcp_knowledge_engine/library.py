@@ -111,7 +111,10 @@ class Engine:
         wanted = settings.search_mode != "keyword"
         available = semantic_available()
         if settings.search_mode == "hybrid" and not available:
-            logger.warning("Search by meaning needs the 'semantic' extra (fastembed); using keyword search only")
+            logger.warning(
+                "Search by meaning is unavailable because fastembed or numpy could not be imported "
+                "(is the install broken?); falling back to keyword search only"
+            )
         model_dir = settings.model_dir or settings.cache_dir / "models"
         self.embedder = Embedder(settings.embedding_model, model_dir) if wanted and available else None
         self.reranker = Reranker(settings.rerank_model, model_dir) if self.embedder and settings.rerank_model else None

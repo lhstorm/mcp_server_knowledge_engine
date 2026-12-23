@@ -8,7 +8,8 @@ meta:
     - search
     - documents
     - knowledge-base
-    - full-text-search
+    - semantic-search
+    - hybrid-search
     - local
 about:
   title: Knowledge Engine
@@ -16,9 +17,11 @@ about:
     Search folders of your own PDFs. Each subfolder of the folder you choose becomes a collection.
 
     Features:
-    • Full-text search across all collections or one, returning the best-matching pages with highlighted excerpts
+    • Hybrid search across all collections or one: keyword matching and search by meaning, combined and re-ranked
+    • Results are the best-matching passages, each with its document and page number
     • Read documents in full or by page range, with page numbers for citations
     • New, changed and deleted PDFs are picked up automatically, without a restart
+    • The search models are built into the image, so search by meaning works with networking disabled
     • Your folder is mounted read-only and the server runs without network access
   icon: https://github.com/lhstorm.png?size=200
 source:
