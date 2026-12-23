@@ -79,6 +79,10 @@ def build_server(library: Library) -> MCPServer:
             notes.append("There are no collections yet. Add a folder of PDFs under the knowledge root.")
         elif not results:
             notes.append("No matching pages. Try fewer or different words.")
+        elif library.weak_match(results):
+            notes.append(
+                "None of these passages looks closely related to the question; the collections may not cover it."
+            )
         if notes:
             response["note"] = " ".join(notes)
         return response

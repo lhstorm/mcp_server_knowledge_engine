@@ -17,7 +17,11 @@ RUN pip install --no-cache-dir --no-index /wheels/*.whl \
     && chown app:app /cache
 ENV KNOWLEDGE_ROOT=/knowledge \
     KNOWLEDGE_CACHE_DIR=/cache \
+    KNOWLEDGE_MODEL_DIR=/opt/models \
     PYTHONUNBUFFERED=1
+# The registry runs this image without network access, so the search models ship inside it.
+RUN mcp-knowledge-engine download-models && chmod -R a+rX /opt/models
+ENV HF_HUB_OFFLINE=1
 USER app
 VOLUME ["/cache"]
 ENTRYPOINT ["mcp-knowledge-engine"]

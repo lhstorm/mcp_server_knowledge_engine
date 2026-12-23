@@ -16,6 +16,7 @@ import sys
 import time
 from pathlib import Path
 
+from mcp_knowledge_engine.index import tokenize
 from mcp_knowledge_engine.library import Library
 from mcp_knowledge_engine.settings import Settings
 
@@ -42,6 +43,14 @@ def first_rank(results: list[dict], answers: list[dict], page_level: bool) -> in
     return None
 
 
+def excerpt_answers(results: list[dict], evidence: str) -> bool:
+    """True if one of the top five excerpts contains at least 80% of the evidence quote's words."""
+    wanted = set(tokenize(evidence))
+    if not wanted:
+        return False
+    return any(len(wanted & set(tokenize(r["excerpt"]))) >= 0.8 * len(wanted) for r in results[:5])
+
+
 def summarize(rows: list[dict]) -> dict:
     count = len(rows)
     return {
@@ -50,6 +59,7 @@ def summarize(rows: list[dict]) -> dict:
         "hit@5": sum(r["rank"] is not None and r["rank"] <= 5 for r in rows) / count,
         "mrr": sum(1 / r["rank"] for r in rows if r["rank"]) / count,
         "doc@5": sum(r["doc_rank"] is not None and r["doc_rank"] <= 5 for r in rows) / count,
+        "ans@5": sum(r["answered"] for r in rows) / count,
     }
 
 
@@ -100,6 +110,7 @@ def main() -> None:
                 "answers": question["answers"],
                 "rank": first_rank(results, question["answers"], page_level=True),
                 "doc_rank": first_rank(results, question["answers"], page_level=False),
+                "answered": excerpt_answers(results, question["evidence"]),
                 "seconds": elapsed,
                 "top": [f"{r['collection']}/{r['document']} p{sorted(result_pages(r))[0]}" for r in results[:3]],
             }
@@ -116,10 +127,13 @@ def main() -> None:
     }
     report["index_seconds"] = round(index_seconds, 1)
 
-    print(f"{'':<11}{'n':>4}{'hit@1':>8}{'hit@5':>8}{'MRR':>7}{'doc@5':>8}")
+    print(f"{'':<11}{'n':>4}{'hit@1':>8}{'hit@5':>8}{'MRR':>7}{'doc@5':>8}{'ans@5':>8}")
     for name in ["overall", *sorted({r['kind'] for r in rows})]:
         s = report[name]
-        print(f"{name:<11}{s['n']:>4}{s['hit@1']:>8.2f}{s['hit@5']:>8.2f}{s['mrr']:>7.2f}{s['doc@5']:>8.2f}")
+        print(
+            f"{name:<11}{s['n']:>4}{s['hit@1']:>8.2f}{s['hit@5']:>8.2f}{s['mrr']:>7.2f}{s['doc@5']:>8.2f}"
+            f"{s['ans@5']:>8.2f}"
+        )
     print(f"latency p50 {report['latency_ms']['p50']} ms, p95 {report['latency_ms']['p95']} ms; index {report['index_seconds']} s")
 
     if args.misses:

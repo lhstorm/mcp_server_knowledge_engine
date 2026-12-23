@@ -13,15 +13,17 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .extract import extract_pages
+from .extract import extract
 from .index import Hit, KeywordIndex, make_excerpt, query_terms, tokenize
 from .settings import Settings
-from .text import TEXT_VERSION, Passage, clean_pages, make_passages
+from .text import TEXT_VERSION, Passage, clean_pages, document_title, make_passages
 from .vectors import Embedder, Reranker, VectorIndex, semantic_available
 
 logger = logging.getLogger(__name__)
 
 MANIFEST_VERSION = 1
+# Re-ranker logit below which the best passage is very likely unrelated; set from benchmark and off-topic queries.
+WEAK_MATCH_SCORE = -5.0
 COLLECTION_FILE = "collection.json"
 _SAVE_EVERY = 20
 
@@ -46,16 +48,23 @@ class TextStore:
 
     def __init__(self, directory: Path) -> None:
         self._directory = directory
-        self.load = lru_cache(maxsize=64)(self._read)
+        self._read = lru_cache(maxsize=64)(self._read_file)
+
+    def load(self, sha256: str) -> tuple[str, ...]:
+        return self._read(sha256)[0]
 
     def has(self, sha256: str) -> bool:
         return self._path(sha256).is_file()
 
-    def save(self, sha256: str, pages: list[str]) -> None:
-        _write_json(self._path(sha256), {"pages": pages})
+    def save(self, sha256: str, pages: list[str], title: str = "") -> None:
+        _write_json(self._path(sha256), {"pages": pages, "title": title})
 
-    def _read(self, sha256: str) -> tuple[str, ...]:
-        return tuple(json.loads(self._path(sha256).read_text(encoding="utf-8"))["pages"])
+    def title(self, sha256: str) -> str:
+        return self._read(sha256)[1]
+
+    def _read_file(self, sha256: str) -> tuple[tuple[str, ...], str]:
+        data = json.loads(self._path(sha256).read_text(encoding="utf-8"))
+        return tuple(data["pages"]), data.get("title", "")
 
     def _path(self, sha256: str) -> Path:
         return self._directory / sha256[:2] / f"{sha256}.json"
@@ -106,8 +115,8 @@ class Engine:
         model_dir = settings.model_dir or settings.cache_dir / "models"
         self.embedder = Embedder(settings.embedding_model, model_dir) if wanted and available else None
         self.reranker = Reranker(settings.rerank_model, model_dir) if self.embedder and settings.rerank_model else None
-        crossing = "x" if settings.passage_cross_pages else ""
-        variant = f"p{settings.passage_words}-{settings.passage_overlap}{crossing}-t{TEXT_VERSION}"
+        flags = ("x" if settings.passage_cross_pages else "") + ("c" if settings.passage_context else "")
+        variant = f"p{settings.passage_words}-{settings.passage_overlap}{flags}-t{TEXT_VERSION}"
         self.vectors = VectorStore(settings.cache_dir / "vectors" / _slug(settings.embedding_model) / variant)
 
     def disable_semantic(self, reason: object) -> None:
@@ -119,8 +128,11 @@ class Engine:
     def _build_passages(self, sha256: str) -> tuple[Passage, ...]:
         pages = clean_pages(self.store.load(sha256))
         settings = self.settings
+        context = document_title(self.store.title(sha256), pages) if settings.passage_context else ""
         return tuple(
-            make_passages(pages, settings.passage_words, settings.passage_overlap, settings.passage_cross_pages)
+            make_passages(
+                pages, settings.passage_words, settings.passage_overlap, settings.passage_cross_pages, context
+            )
         )
 
 
@@ -299,7 +311,7 @@ class Collection:
             record, _ = self._prepare(doc_id, path, st)
             passages = self._engine.passages(record.sha256) if record.status == "ok" and record.sha256 else ()
             with self._lock:
-                self._index.add_document(doc_id, [passage.text for passage in passages])
+                self._index.add_document(doc_id, [passage.indexed_text for passage in passages])
                 if self._vectors is not None:
                     self._vectors.remove_document(doc_id)
                 self._records[doc_id] = record
@@ -331,7 +343,8 @@ class Collection:
             vectors = self._engine.vectors.load(sha256)
             if vectors is None:
                 try:
-                    vectors = embedder.passages([passage.text for passage in self._engine.passages(sha256)])
+                    passages = self._engine.passages(sha256)
+                    vectors = embedder.passages([passage.indexed_text for passage in passages])
                 except Exception as exc:
                     self._engine.disable_semantic(exc)
                     break
@@ -369,14 +382,14 @@ class Collection:
         if not self._store.has(sha256):
             logger.info("Extracting text from %s/%s", self.name, doc_id)
             try:
-                extracted = extract_pages(path)
+                extracted, title = extract(path)
             except Exception as exc:
                 logger.warning("Could not read %s/%s: %s", self.name, doc_id, exc)
                 return (
                     DocumentRecord(st.st_size, st.st_mtime_ns, "error", sha256=sha256, error=f"Could not read PDF: {exc}"),
                     (),
                 )
-            self._store.save(sha256, extracted)
+            self._store.save(sha256, extracted, title)
         pages = self._store.load(sha256)
         record = DocumentRecord(st.st_size, st.st_mtime_ns, "ok", sha256, len(pages), sum(map(len, pages)))
         return record, pages
@@ -486,6 +499,10 @@ class Library:
     def semantic(self) -> bool:
         return self._engine.embedder is not None
 
+    def weak_match(self, results: list[dict[str, Any]]) -> bool:
+        """True when the re-ranker judged even the best result unrelated to the query."""
+        return self._engine.reranker is not None and bool(results) and results[0]["score"] < WEAK_MATCH_SCORE
+
     def search(self, query: str, collections: list[Collection], limit: int) -> list[dict[str, Any]]:
         """Rank passages across collections by fusing keyword and meaning-based rankings, then pick distinct pages."""
         settings = self.settings
@@ -521,10 +538,15 @@ class Library:
         reranker = self._engine.reranker
         if reranker is not None and ordered:
             head = [key for key in ordered[: settings.rerank_pool] if self._passage(candidates[key])]
-            rescored = reranker.scores(query, [self._passage(candidates[key]).text for key in head])
-            scores.update(zip(head, rescored))
-            head.sort(key=scores.__getitem__, reverse=True)
-            ordered = head + [key for key in ordered if key not in set(head)]
+            try:
+                rescored = reranker.scores(query, [self._passage(candidates[key]).indexed_text for key in head])
+            except Exception as exc:
+                logger.error("Re-ranking is unavailable (%s); using the fused ranking", exc)
+                self._engine.reranker = None
+            else:
+                scores.update(zip(head, rescored))
+                head.sort(key=scores.__getitem__, reverse=True)
+                ordered = head + [key for key in ordered if key not in set(head)]
 
         terms = set(query_terms(query))
         results: list[dict[str, Any]] = []

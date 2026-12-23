@@ -21,13 +21,11 @@ dependencies = [
     "mcp>=2.3,<3",
     "pypdf>=6,<7",
     "snowballstemmer>=2.2,<4",
-]
-
-[project.optional-dependencies]
-semantic = [
     "fastembed>=0.5,<1",
     "numpy>=1.26",
 ]
+
+[project.optional-dependencies]
 dev = [
     "pytest>=8",
     "fpdf2>=2.8",

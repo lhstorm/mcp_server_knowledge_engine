@@ -94,8 +94,8 @@ def test_restart_reuses_cached_text(root, make_library, monkeypatch):
     make_library().sync_all()
 
     calls = []
-    original = library_module.extract_pages
-    monkeypatch.setattr(library_module, "extract_pages", lambda path: calls.append(path) or original(path))
+    original = library_module.extract
+    monkeypatch.setattr(library_module, "extract", lambda path: calls.append(path) or original(path))
     restarted = make_library()
     restarted.sync_all()
 
@@ -109,7 +109,7 @@ def test_renamed_file_is_not_extracted_again(root, make_library, monkeypatch):
     library.sync_all()
 
     calls = []
-    monkeypatch.setattr(library_module, "extract_pages", lambda path: calls.append(path) or [])
+    monkeypatch.setattr(library_module, "extract", lambda path: calls.append(path) or ([], ""))
     (root / "c" / "before.pdf").rename(root / "c" / "after.pdf")
     library.refresh()
 

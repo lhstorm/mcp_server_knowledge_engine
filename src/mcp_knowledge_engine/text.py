@@ -1,7 +1,7 @@
 import re
 import unicodedata
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 # Bump when cleaning or passage splitting changes, so cached passage vectors are rebuilt.
 TEXT_VERSION = 1
@@ -20,6 +20,45 @@ class Passage:
     page_start: int
     page_end: int
     text: str
+    context: str = ""
+
+    @property
+    def indexed_text(self) -> str:
+        """The passage with its document context in front, as matched and embedded; excerpts use `text`."""
+        return f"{self.context}\n{self.text}" if self.context else self.text
+
+
+_TITLE_SKIP = re.compile(
+    r"arxiv|https?:|www\.|@|©|copyright|journal|proceedings|conference|workshop|permission|preprint|"
+    r"published|submitted|accepted|under review|volume|vol\.|issn|doi",
+    re.IGNORECASE,
+)
+_TITLE_CONNECTORS = {"a", "an", "and", "by", "for", "from", "in", "of", "on", "the", "to", "via", "with"}
+_PLACEHOLDER_TITLES = re.compile(r"^(untitled|microsoft word|document\d*|slide \d+)|\.(docx?|pdf|tex|pptx?)$", re.I)
+
+
+def document_title(metadata_title: str, pages: list[str]) -> str:
+    """A document's title: from PDF metadata when it looks real, otherwise the first title-like line of page 1."""
+    title = " ".join(metadata_title.split())
+    if len(title.split()) >= 2 and not _PLACEHOLDER_TITLES.search(title):
+        return title[:200]
+    if not pages:
+        return ""
+    lines = [line.strip() for line in pages[0].split("\n") if line.strip()][:10]
+    for index, line in enumerate(lines):
+        words = line.split()
+        if not 2 <= len(words) <= 20 or _TITLE_SKIP.search(line):
+            continue
+        if line[0].islower() or line.endswith((".", ",", ";")):
+            continue
+        if sum(ch.isdigit() for ch in line) > 0.2 * len(line):
+            continue
+        following = lines[index + 1] if index + 1 < len(lines) else ""
+        continues = words[-1].lower() in _TITLE_CONNECTORS or line.endswith((":", "-"))
+        if following and (continues or following[0].islower()) and len(following.split()) <= 12:
+            line = f"{line} {following}"
+        return line[:200]
+    return ""
 
 
 def clean_pages(pages: list[str] | tuple[str, ...]) -> list[str]:
@@ -70,7 +109,9 @@ def _is_page_number(line: str) -> bool:
     return bool(re.fullmatch(r"(page\s+)?\d{1,4}(\s*(of|/)\s*\d{1,4})?|[ivxlc]{1,6}", stripped))
 
 
-def make_passages(pages: list[str], words: int, overlap: int, cross_pages: bool = False) -> list[Passage]:
+def make_passages(
+    pages: list[str], words: int, overlap: int, cross_pages: bool = False, context: str = ""
+) -> list[Passage]:
     """Pack sentences into passages of about `words` words, repeating about `overlap` words between neighbours.
 
     Unless `cross_pages` is set, a passage never spans a page break, so every result cites a single page.
@@ -103,6 +144,8 @@ def make_passages(pages: list[str], words: int, overlap: int, cross_pages: bool 
         size += len(sentence[1])
     if current:
         passages.append(_to_passage(current))
+    if context:
+        passages = [replace(passage, context=context) for passage in passages]
     return passages
 
 

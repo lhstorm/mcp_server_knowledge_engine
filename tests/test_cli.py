@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from conftest import write_pdf
@@ -53,6 +54,26 @@ def test_index_command_prints_a_summary(root, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "legal: 1 documents, 2 pages, 1 skipped" in out
     assert "broken.pdf: Could not read PDF" in out
+
+
+def test_search_settings_come_from_options_and_environment(root, tmp_path, monkeypatch):
+    from mcp_knowledge_engine import cli
+
+    monkeypatch.setenv("KNOWLEDGE_RERANK_MODEL", "none")
+    args = cli._parser().parse_args(
+        ["index", "--root", str(root), "--cache-dir", str(tmp_path), "--search-mode", "HYBRID", "--model-dir", "m"]
+    )
+    settings = cli._settings(args)
+
+    assert (settings.search_mode, settings.rerank_model, settings.model_dir) == ("hybrid", "", Path("m"))
+    assert settings.embedding_model == "BAAI/bge-small-en-v1.5"
+
+
+def test_invalid_search_mode_in_environment_is_reported(root, tmp_path, monkeypatch):
+    monkeypatch.setenv("KNOWLEDGE_SEARCH_MODE", "fuzzy")
+
+    with pytest.raises(SystemExit, match="KNOWLEDGE_SEARCH_MODE has an invalid value"):
+        main(["index", "--root", str(root), "--cache-dir", str(tmp_path / "cache")])
 
 
 def test_invalid_number_in_environment_is_reported(root, tmp_path, monkeypatch):

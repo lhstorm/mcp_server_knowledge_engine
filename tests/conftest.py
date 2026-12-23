@@ -26,6 +26,11 @@ def write_collection_file(folder: Path, **fields: object) -> None:
     (folder / "collection.json").write_text(json.dumps(fields), encoding="utf-8")
 
 
+@pytest.fixture(autouse=True)
+def keyword_search_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("KNOWLEDGE_SEARCH_MODE", "keyword")
+
+
 @pytest.fixture
 def root(tmp_path: Path) -> Path:
     path = tmp_path / "knowledge"

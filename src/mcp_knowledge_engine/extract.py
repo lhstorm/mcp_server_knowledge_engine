@@ -6,8 +6,11 @@ from pypdf import PdfReader
 logger = logging.getLogger(__name__)
 
 
-def extract_pages(path: Path) -> list[str]:
-    """Return the text of each page; a page that fails to extract becomes an empty string."""
+def extract(path: Path) -> tuple[list[str], str]:
+    """Return the text of each page and the title from the PDF's metadata ("" if absent).
+
+    A page that fails to extract becomes an empty string.
+    """
     reader = PdfReader(path)
     pages = []
     for number, page in enumerate(reader.pages, start=1):
@@ -16,7 +19,11 @@ def extract_pages(path: Path) -> list[str]:
         except Exception as exc:
             logger.warning("Could not extract page %d of %s: %s", number, path.name, exc)
             pages.append("")
-    return pages
+    try:
+        title = str((reader.metadata or {}).get("/Title") or "").strip()
+    except Exception:
+        title = ""
+    return pages, title
 
 
 def _normalize(text: str) -> str:

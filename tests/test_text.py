@@ -1,4 +1,37 @@
-from mcp_knowledge_engine.text import clean_pages, make_passages
+from mcp_knowledge_engine.text import clean_pages, document_title, make_passages
+
+
+def test_title_prefers_real_metadata():
+    assert document_title("Adam: A Method for Stochastic Optimization", ["anything"]) == (
+        "Adam: A Method for Stochastic Optimization"
+    )
+
+
+def test_title_skips_placeholder_metadata_and_page_one_boilerplate():
+    page = (
+        "arXiv:1502.03167v3 [cs.LG] 2 Mar 2015\n"
+        "Provided proper attribution is provided, you may reproduce this.\n"
+        "Batch Normalization: Accelerating Deep Network Training by\n"
+        "Reducing Internal Covariate Shift\n"
+        "Sergey Ioffe"
+    )
+
+    assert document_title("Microsoft Word - draft.docx", [page]) == (
+        "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift"
+    )
+
+
+def test_title_does_not_swallow_the_author_line():
+    page = "Deep Residual Learning for Image Recognition\nKaiming He Xiangyu Zhang Shaoqing Ren Jian Sun"
+
+    assert document_title("", [page]) == "Deep Residual Learning for Image Recognition"
+
+
+def test_passages_carry_context_for_matching_but_not_for_display():
+    passage = make_passages(["Some body text."], words=50, overlap=0, context="A Title")[0]
+
+    assert passage.text == "Some body text."
+    assert passage.indexed_text == "A Title\nSome body text."
 
 
 def test_repairs_ligatures_glyph_names_hyphenation_and_split_capitals():
