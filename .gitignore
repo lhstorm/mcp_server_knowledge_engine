@@ -17,3 +17,8 @@ dist/
 *.swp
 *.swo
 .DS_Store
+
+# Benchmark corpus (downloaded)
+eval/.corpus/
+eval/.cache/
+eval/results.jsonl

@@ -58,9 +58,8 @@ def build_server(library: Library) -> MCPServer:
         limit = max(1, min(max_results or settings.max_results, _MAX_RESULTS_CAP))
         with _user_errors():
             targets = [library.get(collection)] if collection else library.collections()
-        results = [result for target in targets for result in target.search(query, limit)]
-        results.sort(key=lambda result: result["score"], reverse=True)
-        response: dict[str, Any] = {"query": query, "results": results[:limit]}
+        results = library.search(query, targets, limit)
+        response: dict[str, Any] = {"query": query, "results": results}
         notes = []
         indexing = [target.name for target in targets if target.indexing]
         if indexing:

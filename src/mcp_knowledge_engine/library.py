@@ -385,6 +385,11 @@ class Library:
         with self._lock:
             return [self._collections[name] for name in sorted(self._collections, key=str.casefold)]
 
+    def search(self, query: str, collections: list[Collection], limit: int) -> list[dict[str, Any]]:
+        results = [result for collection in collections for result in collection.search(query, limit)]
+        results.sort(key=lambda result: result["score"], reverse=True)
+        return results[:limit]
+
     def get(self, name: str) -> Collection:
         with self._lock:
             collections = dict(self._collections)
