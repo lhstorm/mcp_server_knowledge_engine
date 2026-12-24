@@ -1364,5 +1364,257 @@
       }
     ],
     "evidence": "count for 9.6% of the timing sample and 2.8% of the"
+  },
+  {
+    "id": "tb-01",
+    "query": "In the BERT model-size ablation, what masked LM perplexity did the 24-layer model with 1024 hidden units reach?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "nlp/bert.pdf",
+        "pages": [
+          9
+        ]
+      }
+    ],
+    "evidence": "|                 24 |               1024 |                 16 |                          3.23 |"
+  },
+  {
+    "id": "tb-02",
+    "query": "When RoBERTa's authors trained with a 2K batch size for 125K steps, what perplexity and MNLI-m accuracy did they get?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "nlp/roberta.pdf",
+        "pages": [
+          6
+        ]
+      }
+    ],
+    "evidence": "| 2K    | 125K    | 7e-4 |  3.68 |     85.2 |    92.9 |"
+  },
+  {
+    "id": "tb-03",
+    "query": "On GPT-3 175B, what SAMSum ROUGE-1/2/L scores does LoRA with 4.7M trainable parameters achieve?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "nlp/lora.pdf",
+        "pages": [
+          8
+        ]
+      }
+    ],
+    "evidence": "| GPT-3 (LoRA)       | 4.7M                     |               73.4 | 91.7              | 53.8/29.8/45.9    |"
+  },
+  {
+    "id": "tb-04",
+    "query": "On the BioASQ dataset in BEIR, which has higher Recall@100, BM25 or ColBERT?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "retrieval/beir.pdf",
+        "pages": [
+          24
+        ]
+      }
+    ],
+    "evidence": "| BioASQ                    | 0.714            | 0.699             | 0.351             | 0.646                 | 0.256         | 0.463"
+  },
+  {
+    "id": "tb-05",
+    "query": "For dense passage retrieval on Natural Questions dev, what top-20 accuracy do you get using L2 distance with the NLL loss instead of dot product?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "retrieval/dpr.pdf",
+        "pages": [
+          12
+        ]
+      }
+    ],
+    "evidence": "| L2    | NLL     |                         43.5 |                         64.7 |                          76.1 |"
+  },
+  {
+    "id": "tb-06",
+    "query": "What ratio of distinct to total trigrams did RAG-Sequence produce for Jeopardy question generation, compared with BART?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "retrieval/rag.pdf",
+        "pages": [
+          8
+        ]
+      }
+    ],
+    "evidence": "| RAG-Seq.  | 83.5%     | 53.8%           |"
+  },
+  {
+    "id": "tb-07",
+    "query": "For a ResNet-50 pre-trained on JFT, does pre-training with Adam or SGD give better ImageNet accuracy after fine-tuning?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "vision/vit.pdf",
+        "pages": [
+          16
+        ]
+      }
+    ],
+    "evidence": "| ImageNet           |             77.54 |            78.24 |                84.97 |               84.37 |"
+  },
+  {
+    "id": "tb-08",
+    "query": "What percentage of IM2GPS test images does CLIP geolocate within 25 km?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "vision/clip.pdf",
+        "pages": [
+          47
+        ]
+      }
+    ],
+    "evidence": "| CLIP       |  13.9 |   32.9 |    43.0 |    62.0 |     79.3 |"
+  },
+  {
+    "id": "tb-09",
+    "query": "With 10-crop testing on ImageNet validation, what top-5 error does the 34-layer residual network using projection shortcuts only for increasing dimensions (option B) get?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "vision/resnet.pdf",
+        "pages": [
+          6
+        ]
+      }
+    ],
+    "evidence": "| ResNet-34 B    | 24.52        |         7.46 |"
+  },
+  {
+    "id": "tb-10",
+    "query": "On the Atari game BattleZone, which of A2C, ACER and PPO had the highest mean final score?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "ml-methods/ppo.pdf",
+        "pages": [
+          12
+        ]
+      }
+    ],
+    "evidence": "| BattleZone               | 3080.0        | 8983.3          | 17366.7        |"
+  },
+  {
+    "id": "tb-11",
+    "query": "How many training steps did the batch-normalized Inception with 5x learning rate need to match the original Inception's 72.2% accuracy?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "ml-methods/batch-norm.pdf",
+        "pages": [
+          7
+        ]
+      }
+    ],
+    "evidence": "| BN-x5         | 2.1 · 106        | 73.0%          |"
+  },
+  {
+    "id": "tb-12",
+    "query": "How did the deep Q-network's average Seaquest score compare with the human player's?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "ml-methods/dqn.pdf",
+        "pages": [
+          8
+        ]
+      }
+    ],
+    "evidence": "| Human           |       7456 |         31 |      368 |     -3 |    18900 |      28010 |          3690 |"
+  },
+  {
+    "id": "tb-13",
+    "query": "Which day-ahead electricity price forecasting model had the lowest mean absolute error averaged over 2023-2025?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "science/electricity-price-forecasting.pdf",
+        "pages": [
+          14
+        ]
+      }
+    ],
+    "evidence": "| DNN               | 12.39        | 18.74         | 12.07        | 26.66         | 11.39∗∗∗     | 20.20         |        11.95 |"
+  },
+  {
+    "id": "tb-14",
+    "query": "What share of the energy news article corpus comes from the Financial Times?",
+    "kind": "table",
+    "answers": [
+      {
+        "document": "science/energy-news-inflation.pdf",
+        "pages": [
+          50
+        ]
+      }
+    ],
+    "evidence": "| Financial Times       |               41.9 |                          43.2 |"
+  },
+  {
+    "id": "ly-01",
+    "query": "How many Gaia astrometric data points were obtained for each of the two stars hosting the transiting brown dwarfs, and what was their median uncertainty?",
+    "kind": "layout",
+    "answers": [
+      {
+        "document": "science/transiting-brown-dwarfs.pdf",
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "evidence": "For TIC 393229954 and TIC 155947147, respectively, the result was a time series of 84 and 91 astrometric data points"
+  },
+  {
+    "id": "ly-02",
+    "query": "Could an eclipse of a nearby star explain the single transit of TIC 155947147, and what centroid shift would that have caused?",
+    "kind": "layout",
+    "answers": [
+      {
+        "document": "science/transiting-brown-dwarfs.pdf",
+        "pages": [
+          3
+        ]
+      }
+    ],
+    "evidence": "An eclipse of the nearest cataloged neighbor (30.4 arcsec away) could reproduce this depth but would cause a centroid shift of 9.9 millipixels"
+  },
+  {
+    "id": "ly-03",
+    "query": "Why does ColBERT's document encoder drop the embeddings of punctuation tokens?",
+    "kind": "layout",
+    "answers": [
+      {
+        "document": "retrieval/colbert.pdf",
+        "pages": [
+          4
+        ]
+      }
+    ],
+    "evidence": "This filtering is meant to reduce the number of embeddings per document, as we hypothesize that (even contextualized) embeddings of punctuation are unnecessary for effectiveness."
+  },
+  {
+    "id": "ly-04",
+    "query": "In ColBERT's end-to-end retrieval, how many nearest matches does each query embedding fetch from the faiss index in the first stage?",
+    "kind": "layout",
+    "answers": [
+      {
+        "document": "retrieval/colbert.pdf",
+        "pages": [
+          5
+        ]
+      }
+    ],
+    "evidence": "This retrieves the topk ′ (e.g., k ′ = k/2) matches for that vector over all document embeddings."
   }
 ]

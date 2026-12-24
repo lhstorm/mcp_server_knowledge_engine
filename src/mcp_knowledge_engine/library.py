@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .extract import extract
+from .extract import docling_available, extract
 from .index import Hit, KeywordIndex, make_excerpt, query_terms, tokenize
 from .settings import Settings
 from .text import TEXT_VERSION, Passage, clean_pages, document_title, make_passages
@@ -103,7 +103,12 @@ class Engine:
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
-        self.store = TextStore(settings.cache_dir / "text")
+        self.extractor = settings.extractor
+        if self.extractor != "pypdf" and not docling_available():
+            if self.extractor == "docling":
+                logger.warning("Docling is not installed (pip install 'mcp-knowledge-engine[docling]'); using pypdf")
+            self.extractor = "pypdf"
+        self.store = TextStore(settings.cache_dir / ("text" if self.extractor == "pypdf" else f"text-{self.extractor}"))
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="indexer")
         self.stopping = threading.Event()
         self.passages = lru_cache(maxsize=128)(self._build_passages)
@@ -112,10 +117,11 @@ class Engine:
         available = semantic_available()
         if settings.search_mode == "hybrid" and not available:
             logger.warning("Search by meaning needs the 'semantic' extra (fastembed); using keyword search only")
-        model_dir = settings.model_dir or settings.cache_dir / "models"
+        self.model_dir = model_dir = settings.model_dir or settings.cache_dir / "models"
         self.embedder = Embedder(settings.embedding_model, model_dir) if wanted and available else None
         self.reranker = Reranker(settings.rerank_model, model_dir) if self.embedder and settings.rerank_model else None
         flags = ("x" if settings.passage_cross_pages else "") + ("c" if settings.passage_context else "")
+        flags += "" if self.extractor == "pypdf" else f"-{self.extractor}"
         variant = f"p{settings.passage_words}-{settings.passage_overlap}{flags}-t{TEXT_VERSION}"
         self.vectors = VectorStore(settings.cache_dir / "vectors" / _slug(settings.embedding_model) / variant)
 
@@ -382,7 +388,7 @@ class Collection:
         if not self._store.has(sha256):
             logger.info("Extracting text from %s/%s", self.name, doc_id)
             try:
-                extracted, title = extract(path)
+                extracted, title = extract(path, self._engine.extractor, self._engine.model_dir / "docling")
             except Exception as exc:
                 logger.warning("Could not read %s/%s: %s", self.name, doc_id, exc)
                 return (

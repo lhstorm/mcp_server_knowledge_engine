@@ -189,5 +189,5 @@ def make_excerpt(text: str, terms: Collection[str], width: int) -> str:
         parts.append(f"**{text[start:end]}**")
         cursor = end
     parts.append(text[cursor:window_end])
-    excerpt = "".join(parts).replace("\n", " ")
+    excerpt = "".join(parts)
     return ("…" if window_start > 0 else "") + excerpt + ("…" if window_end < len(text) else "")
