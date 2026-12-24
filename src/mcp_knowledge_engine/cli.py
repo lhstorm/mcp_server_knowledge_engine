@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, TypeVar
 
 from . import __version__
+from .extract import EXTRACTORS, docling_available, download_docling_models
 from .settings import Settings, default_cache_dir
 
 GIT_SOURCE = "git+https://github.com/lhstorm/mcp_server_knowledge_engine"
@@ -21,6 +22,7 @@ _ENV = {
     "context_chars": "KNOWLEDGE_CONTEXT_CHARS",
     "max_results": "KNOWLEDGE_MAX_RESULTS",
     "max_document_chars": "KNOWLEDGE_MAX_DOCUMENT_CHARS",
+    "extractor": "KNOWLEDGE_EXTRACTOR",
     "search_mode": "KNOWLEDGE_SEARCH_MODE",
     "embedding_model": "KNOWLEDGE_EMBEDDING_MODEL",
     "rerank_model": "KNOWLEDGE_RERANK_MODEL",
@@ -102,6 +104,12 @@ def _add_options(parser: argparse.ArgumentParser, argparse_default: Any) -> None
     option("--max-results", type=int, help="default number of search results (default 5)")
     option("--max-document-chars", type=int, help="most characters get_document returns per call (default 20000)")
     option(
+        "--extractor",
+        type=_extractor,
+        help=f"PDF text extraction: pypdf (fast) or docling (better layout and tables; needs the docling extra; "
+        f"default {_DEFAULTS.extractor})",
+    )
+    option(
         "--search-mode",
         type=_search_mode,
         help="auto (search by meaning when the model is available), hybrid, or keyword (no models; default auto)",
@@ -110,6 +118,13 @@ def _add_options(parser: argparse.ArgumentParser, argparse_default: Any) -> None
     option("--rerank-model", help=f"fastembed re-ranking model, or 'none' (default {_DEFAULTS.rerank_model})")
     option("--model-dir", type=Path, help="where models are stored (default <cache-dir>/models)")
     option("--log-level", type=str.upper, choices=_LOG_LEVELS, help="log level on stderr (default INFO)")
+
+
+def _extractor(raw: str) -> str:
+    value = raw.strip().lower()
+    if value not in EXTRACTORS:
+        raise argparse.ArgumentTypeError(f"must be one of {', '.join(EXTRACTORS)}")
+    return value
 
 
 def _search_mode(raw: str) -> str:
@@ -158,6 +173,7 @@ def _settings(args: argparse.Namespace) -> Settings:
         context_chars=_pick(args, "context_chars", int, _DEFAULTS.context_chars),
         max_results=_pick(args, "max_results", int, 5),
         max_document_chars=_pick(args, "max_document_chars", int, 20_000),
+        extractor=_pick(args, "extractor", _extractor, _DEFAULTS.extractor),
         search_mode=_pick(args, "search_mode", _search_mode, _DEFAULTS.search_mode),
         embedding_model=_pick(args, "embedding_model", str.strip, _DEFAULTS.embedding_model),
         rerank_model=_rerank_model(_pick(args, "rerank_model", str.strip, _DEFAULTS.rerank_model)),
@@ -181,6 +197,11 @@ def _download_models(args: argparse.Namespace) -> None:
     if rerank:
         Reranker(rerank, model_dir).scores("warm up", ["warm up"])
         print(f"Re-ranking model ready: {rerank}")
+    if _pick(args, "extractor", _extractor, _DEFAULTS.extractor) == "docling":
+        if not docling_available():
+            sys.exit("error: --extractor docling needs the docling extra: pip install 'mcp-knowledge-engine[docling]'")
+        download_docling_models(model_dir / "docling")
+        print("Docling layout and table models ready")
     print(f"Models are in {model_dir.resolve()}")
 
 
