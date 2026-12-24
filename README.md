@@ -37,6 +37,19 @@ The first time the server runs it downloads two small search models from Hugging
 its cache folder. To fetch them in advance, for example before going offline, run the `download-models` command
 (see [Commands](#commands)). To skip the models entirely, use `--search-mode keyword`.
 
+### Better extraction of tables and damaged PDFs (optional)
+
+Install the `docling` extra to let the server use [Docling](https://github.com/docling-project/docling) on the pages
+that need it: tables, and pages where ordinary extraction loses spaces or produces garbled characters. With uvx, add
+`--with docling`:
+
+```bash
+uvx --with docling --from git+https://github.com/lhstorm/mcp_server_knowledge_engine mcp-knowledge-engine --version
+```
+
+Docling brings in PyTorch and its own layout and table models, so expect a download of several gigabytes and
+slower first-time indexing. See [PDF extraction](#pdf-extraction).
+
 ## Connect it to Claude
 
 ### Claude Desktop
@@ -132,6 +145,7 @@ Every setting can be given as a command-line option or an environment variable.
 | `--context-chars` | `KNOWLEDGE_CONTEXT_CHARS` | `1000` | Length of search excerpts (about one whole passage) |
 | `--max-results` | `KNOWLEDGE_MAX_RESULTS` | `5` | Default number of search results (callers can ask for up to 50) |
 | `--max-document-chars` | `KNOWLEDGE_MAX_DOCUMENT_CHARS` | `20000` | Most characters `get_document` returns per call |
+| `--extractor` | `KNOWLEDGE_EXTRACTOR` | `auto` | `auto`, `pypdf` or `docling`; see [PDF extraction](#pdf-extraction) |
 | `--search-mode` | `KNOWLEDGE_SEARCH_MODE` | `auto` | `auto` or `hybrid`: keywords plus search by meaning; `keyword`: no models² |
 | `--embedding-model` | `KNOWLEDGE_EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | Model for search by meaning (any [fastembed](https://qdrant.github.io/fastembed/) text model) |
 | `--rerank-model` | `KNOWLEDGE_RERANK_MODEL` | `Xenova/ms-marco-MiniLM-L-12-v2` | Model that re-orders the top 20 results; `none` turns re-ranking off |
@@ -185,10 +199,24 @@ cached per PDF, like extracted text, so they're computed only once.
 A search took about 1 second on the 4-core machine used for the benchmark, most of it re-ranking. With
 `--rerank-model none` it takes under 0.1 seconds, at some cost in accuracy (see [Search quality](#search-quality)).
 
+## PDF extraction
+
+| `--extractor` | What it does | Speed |
+|---|---|---|
+| `auto` (default) | [pypdf](https://pypdf.readthedocs.io/) for every page, then Docling for pages that hold a table or whose text looks damaged (run-together words, raw PDF glyph names). Without the `docling` extra this is the same as `pypdf` | about 21% of pages go through Docling in the benchmark corpus |
+| `pypdf` | pypdf only | fastest |
+| `docling` | Docling for every page | about 2 seconds per page on a 4-core CPU |
+
+Docling's tables become Markdown tables. A table is never merged with the surrounding text: long tables are split
+between rows, and each piece repeats the caption and header row, so the numbers keep their column names.
+
+If Docling fails on a file or a set of pages, pypdf's text is used for them. Text from each extractor is cached
+separately, so switching extractors never mixes their output.
+
 ## How indexing works
 
-- **Text extraction.** Each PDF's text is extracted once with [pypdf](https://pypdf.readthedocs.io/) and cached
-  under its SHA-256 hash. Renaming, moving or copying a PDF doesn't extract it again.
+- **Text extraction.** Each PDF's text is extracted once (see [PDF extraction](#pdf-extraction)) and cached under
+  its SHA-256 hash. Renaming, moving or copying a PDF doesn't extract it again.
 - **Change detection.** When a tool is called, the server checks the folders for added, changed or removed files,
   at most every 5 seconds. A file counts as changed when its size or modification time changes.
 - **Background indexing.** Changes are indexed in a background thread. Small updates usually finish before the
@@ -273,13 +301,15 @@ The code lives in `src/mcp_knowledge_engine/`:
 
 ## Search quality
 
-`eval/` holds a benchmark: 32 arXiv papers in five collections, and 96 questions written without reference to
-the search engine. Each question comes with the page that answers it and a quote from that page. There are three
+`eval/` holds a benchmark: 32 arXiv papers in five collections, and 114 questions written without reference to
+the search engine. Each question comes with the page that answers it and a quote from that page. There are five
 kinds of question:
 
-- **keyword**: uses the paper's own terms;
-- **paraphrase**: asks the same thing in different words;
-- **vague**: asks without knowing the terminology.
+- **keyword** (27): uses the paper's own terms;
+- **paraphrase** (42): asks the same thing in different words;
+- **vague** (27): asks without knowing the terminology;
+- **table** (14): the answer is a value in a table;
+- **layout** (4): the answer is on a page that ordinary extraction garbles.
 
 ```bash
 python eval/download_corpus.py                   # once, about 70 MB from arXiv
@@ -287,7 +317,8 @@ python eval/evaluate.py --misses                 # current settings; lists the q
 python eval/evaluate.py --set search_mode=keyword --set rerank_model=   # compare another configuration
 ```
 
-Results on that benchmark ("answer in excerpt" means the quoted answer appears in one of the top five excerpts):
+Results on the first 96 questions ("answer in excerpt" means the quoted answer appears in one of the top five
+excerpts):
 
 | Configuration | Answer page first | Answer page in top 5 | Right document in top 5 | Answer in excerpt |
 |---|---|---|---|---|
@@ -298,6 +329,18 @@ Results on that benchmark ("answer in excerpt" means the quoted answer appears i
 
 By question kind, the default puts the answer page in the top five for 100% of keyword questions, 90% of
 paraphrases and 81% of vague questions. Version 2.0 managed 93%, 62% and 63%.
+
+Extractors compared on all 114 questions, with default search settings:
+
+| Extractor | Answer page first | Answer page in top 5 | Answer in excerpt | Table questions: in top 5 / in excerpt | Damaged-layout questions: in excerpt |
+|---|---|---|---|---|---|
+| `pypdf` | 64% | 91% | 61% | 93% / 57% | 25% |
+| `docling` (every page) | 58% | 91% | 64% | 100% / 64% | 100% |
+| **`auto` with Docling installed** | **64%** | **91%** | **63%** | **100% / 64%** | **100%** |
+
+Automatic mode keeps pypdf's ranking and adds Docling's readable tables and repaired text where they matter.
+The table and layout groups are small (14 and 4 questions), so treat their percentages as rough. Indexing the
+780-page corpus took about 3 minutes with pypdf, 6–7 minutes with `auto` and 27 minutes with Docling on every page.
 
 ## License
 
