@@ -77,7 +77,7 @@ def test_extractor_option_is_validated(root, tmp_path, monkeypatch, capsys):
 
     with pytest.raises(SystemExit):
         cli._parser().parse_args(["index", "--extractor", "ocr"])
-    assert "must be one of pypdf, docling" in capsys.readouterr().err
+    assert "must be one of auto, pypdf, docling" in capsys.readouterr().err
 
 
 def test_invalid_search_mode_in_environment_is_reported(root, tmp_path, monkeypatch):

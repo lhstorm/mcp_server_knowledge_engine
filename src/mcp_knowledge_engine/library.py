@@ -104,8 +104,9 @@ class Engine:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.extractor = settings.extractor
-        if self.extractor == "docling" and not docling_available():
-            logger.warning("Docling is not installed (pip install 'mcp-knowledge-engine[docling]'); using pypdf")
+        if self.extractor != "pypdf" and not docling_available():
+            if self.extractor == "docling":
+                logger.warning("Docling is not installed (pip install 'mcp-knowledge-engine[docling]'); using pypdf")
             self.extractor = "pypdf"
         self.store = TextStore(settings.cache_dir / ("text" if self.extractor == "pypdf" else f"text-{self.extractor}"))
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="indexer")

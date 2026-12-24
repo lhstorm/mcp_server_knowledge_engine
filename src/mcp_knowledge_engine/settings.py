@@ -14,7 +14,7 @@ class Settings:
     max_document_chars: int = 20_000
     rescan_interval: float = 5.0
     wait_seconds: float = 2.0
-    extractor: str = "pypdf"
+    extractor: str = "auto"
     search_mode: str = "auto"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     rerank_model: str = "Xenova/ms-marco-MiniLM-L-12-v2"

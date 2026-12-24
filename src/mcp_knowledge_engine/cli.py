@@ -106,8 +106,8 @@ def _add_options(parser: argparse.ArgumentParser, argparse_default: Any) -> None
     option(
         "--extractor",
         type=_extractor,
-        help=f"PDF text extraction: pypdf (fast) or docling (better layout and tables; needs the docling extra; "
-        f"default {_DEFAULTS.extractor})",
+        help="PDF text extraction: auto (pypdf, plus Docling for damaged or table pages when the docling extra is "
+        "installed; the default), pypdf, or docling (every page, slowest)",
     )
     option(
         "--search-mode",
@@ -197,9 +197,10 @@ def _download_models(args: argparse.Namespace) -> None:
     if rerank:
         Reranker(rerank, model_dir).scores("warm up", ["warm up"])
         print(f"Re-ranking model ready: {rerank}")
-    if _pick(args, "extractor", _extractor, _DEFAULTS.extractor) == "docling":
-        if not docling_available():
-            sys.exit("error: --extractor docling needs the docling extra: pip install 'mcp-knowledge-engine[docling]'")
+    extractor = _pick(args, "extractor", _extractor, _DEFAULTS.extractor)
+    if extractor == "docling" and not docling_available():
+        sys.exit("error: --extractor docling needs the docling extra: pip install 'mcp-knowledge-engine[docling]'")
+    if extractor != "pypdf" and docling_available():
         download_docling_models(model_dir / "docling")
         print("Docling layout and table models ready")
     print(f"Models are in {model_dir.resolve()}")
