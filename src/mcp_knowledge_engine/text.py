@@ -4,7 +4,7 @@ from collections import Counter
 from dataclasses import dataclass, replace
 
 # Bump when cleaning or passage splitting changes, so cached passage vectors are rebuilt.
-TEXT_VERSION = 1
+TEXT_VERSION = 2
 
 _HYPHENATED = re.compile(r"(\w)-\n([a-z])")
 _GLYPH_NAME = re.compile(r"/([A-Za-z])_([A-Za-z])")
@@ -117,16 +117,28 @@ def make_passages(
     Unless `cross_pages` is set, a passage never spans a page break, so every result cites a single page.
     """
     sentences: list[tuple[int, list[str]]] = []
+    tables: dict[int, list[str]] = {}
     for number, page in enumerate(pages, start=1):
-        for sentence in _SENTENCE_END.split(" ".join(page.split())):
-            tokens = sentence.split()
-            for start in range(0, len(tokens), words):
-                sentences.append((number, tokens[start : start + words]))
+        for prose, table in _blocks(page):
+            if table is not None:
+                tables[len(sentences)] = _table_chunks(table, words)
+                sentences.append((number, []))
+                continue
+            for sentence in _SENTENCE_END.split(" ".join(prose.split())):
+                tokens = sentence.split()
+                for start in range(0, len(tokens), words):
+                    sentences.append((number, tokens[start : start + words]))
 
     passages: list[Passage] = []
     current: list[tuple[int, list[str]]] = []
     size = 0
-    for sentence in sentences:
+    for position, sentence in enumerate(sentences):
+        if position in tables:
+            if current:
+                passages.append(_to_passage(current))
+                current, size = [], 0
+            passages.extend(Passage(sentence[0], sentence[0], chunk) for chunk in tables[position])
+            continue
         if current and not cross_pages and sentence[0] != current[-1][0]:
             passages.append(_to_passage(current))
             current, size = [], 0
@@ -147,6 +159,47 @@ def make_passages(
     if context:
         passages = [replace(passage, context=context) for passage in passages]
     return passages
+
+
+def _blocks(page: str) -> list[tuple[str, list[str] | None]]:
+    """Split a page into prose and Markdown tables; a "Table …" caption line just above a table joins it."""
+    blocks: list[tuple[str, list[str] | None]] = []
+    prose: list[str] = []
+    table: list[str] = []
+    for line in page.split("\n") + [""]:
+        if line.lstrip().startswith("|"):
+            table.append(line.strip())
+            continue
+        if table:
+            caption = [prose.pop()] if prose and prose[-1].lower().startswith("table") else []
+            blocks.append(("\n".join(prose), None))
+            blocks.append(("", caption + table))
+            prose, table = [], []
+        if line.strip():
+            prose.append(line)
+    blocks.append(("\n".join(prose), None))
+    return [block for block in blocks if block[1] is not None or block[0].strip()]
+
+
+def _table_chunks(lines: list[str], words: int) -> list[str]:
+    """Split a table between rows so each piece stays near `words` words, repeating the caption and header row."""
+    head_end = next((i for i, line in enumerate(lines) if line.startswith("|")), 0) + 1
+    if head_end < len(lines) and set(lines[head_end]) <= set("|-: "):
+        head_end += 1
+    head, rows = lines[:head_end], lines[head_end:]
+    head_words = sum(len(line.split()) for line in head)
+    chunks: list[str] = []
+    group: list[str] = []
+    size = head_words
+    for row in rows:
+        row_words = len(row.split())
+        if group and size + row_words > words:
+            chunks.append("\n".join(head + group))
+            group, size = [], head_words
+        group.append(row)
+        size += row_words
+    chunks.append("\n".join(head + group))
+    return chunks
 
 
 def _to_passage(sentences: list[tuple[int, list[str]]]) -> Passage:
