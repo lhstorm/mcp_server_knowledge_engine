@@ -26,6 +26,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+docling = [
+    "docling>=2.150,<3",
+]
 dev = [
     "pytest>=8",
     "fpdf2>=2.8",

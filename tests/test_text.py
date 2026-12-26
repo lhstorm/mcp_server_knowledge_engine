@@ -77,6 +77,26 @@ def test_passages_respect_size_overlap_and_page_breaks():
     assert first[-8:] == second[:8]
 
 
+def test_tables_become_their_own_passages_with_the_header_repeated():
+    rows = "\n".join(f"| Game {n} | {n}.5 | {n}.9 |" for n in range(12))
+    page = (
+        "Results are summarised below.\n"
+        "Table 3: Scores per game.\n"
+        "| Game | PPO | A2C |\n|------|-----|-----|\n"
+        f"{rows}\n"
+        "The text continues after the table."
+    )
+
+    passages = make_passages([page], words=40, overlap=0)
+
+    tables = [p.text for p in passages if "|" in p.text]
+    assert len(tables) >= 2
+    assert all(t.startswith("Table 3: Scores per game.\n| Game | PPO | A2C |\n|------|") for t in tables)
+    assert sum(t.count("| Game ") - 1 for t in tables) == 12
+    prose = [p.text for p in passages if "|" not in p.text]
+    assert prose == ["Results are summarised below.", "The text continues after the table."]
+
+
 def test_passages_can_cross_pages_when_asked():
     passages = make_passages(["Start of a thought.", "End of it."], words=50, overlap=0, cross_pages=True)
 

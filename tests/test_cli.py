@@ -69,6 +69,17 @@ def test_search_settings_come_from_options_and_environment(root, tmp_path, monke
     assert settings.embedding_model == "BAAI/bge-small-en-v1.5"
 
 
+def test_extractor_option_is_validated(root, tmp_path, monkeypatch, capsys):
+    from mcp_knowledge_engine import cli
+
+    args = cli._parser().parse_args(["index", "--root", str(root), "--cache-dir", str(tmp_path), "--extractor", "Docling"])
+    assert cli._settings(args).extractor == "docling"
+
+    with pytest.raises(SystemExit):
+        cli._parser().parse_args(["index", "--extractor", "ocr"])
+    assert "must be one of auto, pypdf, docling" in capsys.readouterr().err
+
+
 def test_invalid_search_mode_in_environment_is_reported(root, tmp_path, monkeypatch):
     monkeypatch.setenv("KNOWLEDGE_SEARCH_MODE", "fuzzy")
 
